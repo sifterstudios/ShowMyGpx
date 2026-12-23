@@ -191,7 +191,7 @@ Touch targets are at least 44px high. The visible dash can be thin, but its butt
 
 ## Elevation & Depth
 
-The system is flat. It has no shadows. Depth comes from solid fields of colour and from perspective in the photographs. Painted words lie down on the road, tilted 56 degrees, and get smaller with distance.
+The system is flat. It has no shadows, except a soft dark edge around painted words that keeps them readable on wet or sunlit road. Depth comes from solid fields of colour and from perspective in the photographs. Painted words lie down on the road, tilted 56 degrees, and get smaller with distance.
 
 ### Named Rules
 **The Paint Lies Flat Rule.** Nothing floats. Separate things with a field of colour, a 2px rule or space.

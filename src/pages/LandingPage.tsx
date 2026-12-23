@@ -1,43 +1,71 @@
 import { Link } from 'react-router-dom';
 import { FREE_CREDITS } from '../../supabase/functions/_shared/packs';
+import { KmPicker } from '../components/KmPicker';
 import { PackList } from '../components/PackList';
+import { RoadDemo } from '../components/RoadDemo';
 import { Button } from '../components/ui/button';
-import { MAPILLARY_TOKEN } from '../lib/config';
+import { MAPILLARY_TOKEN, OPERATOR, SUPPORT_EMAIL } from '../lib/config';
 
-const STEPS = [
-  ['Bring your route', 'Export a GPX file from Strava, Garmin Connect, Komoot or the race website.'],
-  ['Travel it from your desk', 'Step or play along the course. Street View faces the way you will be heading, with your place marked on the map.'],
-  ['Know the hard parts', 'Look around every junction, climb and road surface before you meet them on the day.'],
-];
+const inner = 'mx-auto w-full max-w-6xl px-4 sm:px-8';
 
 export function LandingPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-20 py-8 sm:py-16">
-      <section className="max-w-2xl space-y-6">
-        <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">See the whole course before race day</h1>
-        <p className="text-lg text-muted-foreground">
-          Upload a GPX file and travel your route in Street View, from start to finish. You get {FREE_CREDITS} km free, enough for a marathon.
+    <>
+      <RoadDemo />
+      <section className={`${inner} flex flex-wrap items-center justify-between gap-x-12 gap-y-3 pb-16 pt-5 sm:gap-y-6 sm:pb-24 sm:pt-7`}>
+        <p className="max-w-[36em] flex-1 basis-80 text-lg leading-snug sm:text-2xl">
+          Upload your GPX and I'll put you on the road, facing the way you'll travel. You start with {FREE_CREDITS} free credits, enough for a marathon.
         </p>
-        <Button asChild size="lg"><Link to="/sign-up">Try it free</Link></Button>
+        <Button asChild size="lg" className="w-full sm:w-auto"><Link to="/sign-up">Try it free</Link></Button>
       </section>
-      <section aria-label="How it works">
-        <ol className="grid gap-8 sm:grid-cols-3">
-          {STEPS.map(([title, text]) => (
-            <li key={title} className="space-y-2 border-t pt-4">
-              <h2 className="font-semibold">{title}</h2>
-              <p className="text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-8 text-sm text-muted-foreground">
-          Images come from Google Street View. {MAPILLARY_TOKEN && 'Where Google has no image, public Mapillary photos may fill in. '}Trails and remote roads can still have gaps. You never pay for those.
-        </p>
+
+      <section className="bg-line py-16 sm:py-24">
+        <div className={inner}>
+          <h2 className="max-w-[14em] text-display">Pay for the kilometres you look at</h2>
+          <p className="mb-8 mt-5 max-w-[34em] text-xl sm:mb-10">
+            One credit opens one kilometre, and it stays open. Worried about a climb? Open that and leave the rest. Try it here:
+          </p>
+          <KmPicker />
+        </div>
       </section>
-      <section className="space-y-6">
-        <h2 className="text-2xl font-semibold">Pay for the kilometres you look at</h2>
-        <p className="text-muted-foreground">One credit opens one kilometre, for good. Look at the climb and skip the rest, or travel all of it.</p>
-        <PackList />
+
+      <section className={`${inner} grid gap-x-20 gap-y-14 py-16 sm:py-24 lg:grid-cols-[5fr_4fr]`}>
+        <div>
+          <h2 className="text-title">From your watch to the start line</h2>
+          <ol className="mt-6 space-y-6">
+            <li><h3 className="text-heading">Bring the file</h3><p>Export a GPX from Strava, Garmin Connect or Komoot, or take the one on the race website.</p></li>
+            <li><h3 className="text-heading">Travel it</h3><p>Step, press play, or jump straight to the place that worries you. The map marks where you are.</p></li>
+            <li><h3 className="text-heading">Know it on the day</h3><p>Look around the junctions, the road surface and the last bend before the finish. Pictures can be some years old, so follow the organiser and what you see.</p></li>
+          </ol>
+        </div>
+        <div className="space-y-12">
+          <div>
+            <h2 className="text-title">No picture, no charge</h2>
+            <p className="mt-4">
+              I look for a picture before asking you for a credit. {MAPILLARY_TOKEN ? 'Google Street View comes first, then public photos from Mapillary. ' : 'They come from Google Street View. '}
+              Some trails and back roads have none. Then the page says so, and you carry on for free.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-title">Who runs this</h2>
+            <p className="mt-4">
+              I'm {OPERATOR}, and I run this from Norway. You pay for the kilometres you look at. If something's wrong, write to me
+              at <a className="link break-words" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+            </p>
+          </div>
+        </div>
       </section>
-    </div>
+
+      <section className="bg-chalk py-16 sm:py-24">
+        <div className={`${inner} grid gap-x-20 gap-y-8 lg:grid-cols-[4fr_5fr]`}>
+          <div>
+            <h2 className="text-display">Top up when you run out</h2>
+            <p className="mb-6 mt-5 max-w-[28em]">Start with the free {FREE_CREDITS}. If you never need more, you never pay.</p>
+            <Button asChild size="lg" className="w-full sm:w-auto"><Link to="/sign-up">Start with {FREE_CREDITS} free</Link></Button>
+          </div>
+          <PackList secondary />
+        </div>
+      </section>
+    </>
   );
 }

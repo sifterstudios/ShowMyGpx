@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import type { GoogleImagery, Imagery } from '../hooks/useImagery';
 import type { LoadedPhoto } from '../lib/mapillary';
 import { loadStreetView } from '../lib/street-view';
@@ -11,7 +11,7 @@ interface Props {
   gate: ReactNode | null;
   shown: GoogleImagery | null;
   onShown: (imagery: GoogleImagery) => void;
-  onRetry: () => void;
+  onRetry: MouseEventHandler<HTMLButtonElement>;
 }
 
 export function StopImage({ imagery, heading, gate, shown, onShown, onRetry }: Props) {
@@ -22,24 +22,24 @@ export function StopImage({ imagery, heading, gate, shown, onShown, onRetry }: P
   const showsPhoto = imagery.kind === 'photo' && !gate;
 
   return (
-    <div className="relative h-full w-full bg-muted">
+    <div className="relative h-full w-full bg-chalk">
       <Panorama imagery={google} heading={heading} visible={showsPanorama} onShown={onShown} onFailed={setBroken} />
       {showsPhoto && <PublicPhoto photo={imagery.photo} />}
       {!showsPanorama && !showsPhoto && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-muted p-4 text-center">
+        <div className="absolute inset-0 flex flex-col items-center overflow-y-auto bg-chalk p-5 text-center [justify-content:safe_center]">
           {failed ? (
-            <div role="status" className="space-y-3">
-              <p className="font-medium">The image didn't load</p>
-              <p className="text-sm text-muted-foreground">Your place on the route is kept.</p>
-              <Button variant="outline" onClick={onRetry}>Try again</Button>
+            <div role="status">
+              <p className="text-title">The image didn't load</p>
+              <p className="mb-6 mt-2">Your place on the route is kept, and trying again is free.</p>
+              <Button variant="tar" onClick={onRetry}>Try again</Button>
             </div>
           ) : imagery.kind === 'none' ? (
-            <div role="status" className="space-y-1">
-              <p className="font-medium">No images here</p>
-              <p className="text-sm text-muted-foreground">Nobody has photographed this spot, so it costs nothing. Keep going along the route.</p>
+            <div role="status">
+              <p className="text-title">No images here</p>
+              <p className="mt-2 max-w-sm">I found no photo of this spot, so it costs nothing. Keep going along the route.</p>
             </div>
           ) : gate && imagery.kind !== 'loading' ? gate : (
-            <p role="status" className="text-muted-foreground">Loading the view…</p>
+            <p role="status" className="font-bold">Loading the view…</p>
           )}
         </div>
       )}
@@ -127,14 +127,14 @@ function PublicPhoto({ photo }: { photo: LoadedPhoto }) {
   }, [photo]);
 
   return (
-    <figure className="absolute inset-0 bg-black">
-      <div ref={frame} className="h-full w-full" />
-      <figcaption className="absolute bottom-0 left-0 flex max-w-full flex-wrap items-center gap-x-2 bg-black/75 px-3 py-2 text-xs text-white">
-        <a href={`https://www.mapillary.com/app/?pKey=${encodeURIComponent(photo.id)}`} target="_blank" rel="noopener noreferrer">
-          <img src="/mapillary.svg" alt="Mapillary" className="h-3.5" />
+    <figure className="on-tar absolute inset-0 flex flex-col bg-tar">
+      <div ref={frame} className="min-h-0 w-full flex-1" />
+      <figcaption className="flex shrink-0 flex-wrap items-center gap-x-3 px-4 py-2 text-sm text-white">
+        <a className="flex min-h-6 items-center" href={`https://www.mapillary.com/app/?pKey=${encodeURIComponent(photo.id)}`} target="_blank" rel="noopener noreferrer">
+          <img src="/mapillary.svg" alt="Mapillary" className="h-4" />
         </a>
         <span className="break-all">shared by {photo.author}{photo.takenAt > 0 && `, ${new Date(photo.takenAt).getFullYear()}`}</span>
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA</a>
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="flex min-h-6 items-center underline">CC BY-SA 4.0</a>
       </figcaption>
     </figure>
   );

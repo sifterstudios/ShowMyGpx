@@ -12,7 +12,70 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(({ page }) => expect((page as unknown as { problems: string[] }).problems).toEqual([]));
 
 const noSidewaysScroll = async (page: import('@playwright/test').Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // A phone widens innerWidth to fit content that is too wide, so compare with the real screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+test('S1 a visitor travels the example road and sees what kilometres cost', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'See the road before race day' })).toBeVisible();
+  await expect(page.getByText('Kilometre 1 of 14')).toBeVisible();
+  await page.getByRole('button', { name: 'Next kilometre' }).click();
+  await expect(page.getByText('Kilometre 2 of 14')).toBeVisible();
+  await page.getByRole('button', { name: 'Go to kilometre 14' }).click();
+  await page.getByRole('button', { name: 'Back to km 1' }).click();
+  await expect(page.getByText('Kilometre 1 of 14')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'KartaView Contributors' })).toBeVisible();
+
+  await expect(page.getByText('2 credits', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Kilometre 1', exact: true }).click();
+  await expect(page.getByText('3 credits', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'All of it' }).click();
+  await expect(page.getByText('21 credits', { exact: false })).toBeVisible();
+  // The example never loads Google, so it is never billed.
+  expect(await page.evaluate(() => 'google' in window)).toBe(false);
+});
+
+test('S1–S3 narrow layouts keep navigation, imagery credits and the keyboard position usable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'See the road before race day' })).toBeVisible();
+  await noSidewaysScroll(page);
+  const kilometre = page.getByRole('button', { name: 'Go to kilometre 1', exact: true });
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 780 });
+    expect((await kilometre.boundingBox())?.width).toBeGreaterThanOrEqual(24);
+  }
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.getByRole('button', { name: 'Next kilometre' }).click();
+  await expect(page.locator('.paint p')).toHaveCSS('animation-name', 'none');
+
+  await signedIn(page);
+  await noSidewaysScroll(page);
+  await upload(page);
+  await expect(page.getByRole('heading', { name: 'Fjord half marathon' })).toBeVisible();
+  await noSidewaysScroll(page);
+  const attribution = page.getByRole('link', { name: 'OpenStreetMap' });
+  await attribution.scrollIntoViewIfNeeded();
+  expect(await attribution.evaluate((link) => {
+    const { x, y, width, height } = link.getBoundingClientRect();
+    return link.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  })).toBe(true);
+
+  const open = page.getByRole('button', { name: 'Open for 1 credit' });
+  await open.focus();
+  await page.keyboard.press('Enter');
+  const slider = page.getByRole('slider', { name: 'Position on the route' });
+  await expect(page.getByRole('button', { name: 'Next stop' })).toBeFocused();
+  await expect(page.getByText('Simulated Street View at 60.0000')).toBeVisible();
+  // The arrow keys still take a whole step of 50 m, which is two stops.
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuenow', '2');
+
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeInViewport({ ratio: 1 });
+});
 
 test('S1 a visitor signs up, confirms and lands on their routes', async ({ page }) => {
   const email = newEmail();
@@ -72,6 +135,7 @@ test('S2 S3 pays per kilometre looked at, with photos and gaps', async ({ page }
 
   // The end costs one more credit; nothing in between does.
   await jumpToEnd(page);
+  await noSidewaysScroll(page);
   await expect(page.getByRole('heading', { name: 'Look around from 1.0 km to 2.3 km' })).toBeVisible();
   await expect(page.getByText('49 credits left')).toBeVisible();
   await openKm(page);

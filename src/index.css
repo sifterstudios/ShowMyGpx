@@ -1,62 +1,70 @@
+@import '@fontsource-variable/overpass/wght.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 84% 4.9%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 84% 70%;
-    --destructive-foreground: 222.2 84% 4.9%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 94.0%;
-    --radius: 0.75rem;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
+  html {
+    @apply bg-white;
+    accent-color: theme('colors.tar.DEFAULT');
+    scrollbar-color: theme('colors.tar.light') theme('colors.chalk');
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-white font-sans text-ink;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  ::selection {
+    background: theme('colors.line.DEFAULT');
+    color: theme('colors.ink.DEFAULT');
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 3px solid theme('colors.focus');
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .on-tar :focus-visible { outline-color: #fff; }
+  #content:focus { outline: none; }
+}
+
+@layer components {
+  .link { @apply underline decoration-2 underline-offset-4 hover:decoration-line; }
+
+  /* Words lying on the road. The size follows the box and the longest line (--len). */
+  .paint-box { container-type: size; }
+  .paint {
+    @apply pointer-events-none absolute inset-x-0 bottom-0 h-[43%] select-none;
+    perspective: 60cqh;
+    perspective-origin: 50% -4%;
+  }
+  .paint > * {
+    /* Wider than the road, so a long line stays centred. */
+    @apply absolute -inset-x-1/2 bottom-0 whitespace-nowrap text-center font-black uppercase text-white;
+    font-size: min(calc(158cqw / var(--len)), 21cqh);
+    line-height: 0.9;
+    padding-bottom: 0.12em;
+    opacity: 0.94;
+    /* Keeps the words readable on wet or sunlit road without making them look raised. */
+    text-shadow: 0 0 0.12em rgb(31 33 36 / 0.55);
+    transform: rotateX(56deg) scaleY(2.2);
+    transform-origin: 50% 100%;
   }
 }
 
-/* Custom scrollbar for dark theme */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  @apply bg-muted;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-muted-foreground/30 rounded-md;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-muted-foreground/50;
-}
+/* Leaflet's own controls, in the site's shapes. Its stylesheet loads later, so these need to be more specific.
+   Outside the layers, where Tailwind would drop class names it can't find in our code. */
+.leaflet-container.leaflet-container { font: inherit; }
+.leaflet-container .leaflet-control-attribution.leaflet-control-attribution { @apply px-2 text-xs; }
+.leaflet-container .leaflet-bar.leaflet-bar { @apply overflow-hidden rounded border-2 border-tar; }
+.leaflet-container .leaflet-bar.leaflet-bar a { @apply h-11 w-11 text-ink; line-height: 2.75rem; }
+.leaflet-bar a:focus-visible { outline-offset: -3px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
   }
 }

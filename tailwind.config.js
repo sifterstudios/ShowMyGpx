@@ -1,75 +1,31 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: ["class"],
-  content: [
-    './pages/**/*.{ts,tsx}',
-    './components/**/*.{ts,tsx}',
-    './app/**/*.{ts,tsx}',
-    './src/**/*.{ts,tsx}',
-  ],
-  prefix: "",
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
-    container: {
-      center: true,
-      padding: "2rem",
-      screens: {
-        "2xl": "1400px",
-      },
-    },
     extend: {
+      // Road paint. See DESIGN.md for what each colour is for.
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-        },
-        popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
-        },
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
-        },
+        tar: { DEFAULT: '#33363a', light: '#4a4d53' },
+        line: { DEFAULT: '#ffc81e', light: '#ffd95e' },
+        ink: { DEFAULT: '#1f2124', soft: '#575b61' },
+        chalk: '#eef0ef',
+        stop: '#b3261e',
+        focus: '#0b62d6',
       },
-      borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+      fontFamily: { sans: ['"Overpass Variable"', 'Overpass', 'system-ui', 'sans-serif'] },
+      fontSize: {
+        display: ['clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem)', { lineHeight: '1', letterSpacing: '-0.025em', fontWeight: '900' }],
+        title: ['clamp(1.75rem, 1.5rem + 1.1vw, 2.375rem)', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '900' }],
+        heading: ['1.375rem', { lineHeight: '1.25', letterSpacing: '-0.01em', fontWeight: '800' }],
       },
+      borderRadius: { DEFAULT: '4px' },
       keyframes: {
-        "accordion-down": {
-          from: { height: "0" },
-          to: { height: "var(--radix-accordion-content-height)" },
-        },
-        "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: "0" },
-        },
+        lane: { to: { transform: 'translateX(-2.75rem)' } },
+        lay: { from: { clipPath: 'inset(100% -20% 0 -20%)' }, to: { clipPath: 'inset(-20% -20% -20% -20%)' } },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
+        lane: 'lane 0.7s linear infinite',
+        lay: 'lay 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Page } from '../components/Page';
 import { ErrorNote, Loading } from '../components/Status';
 import { Button } from '../components/ui/button';
 import { SUPPORT_EMAIL } from '../lib/config';
@@ -36,47 +37,43 @@ export function AccountPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-10">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Account</h1>
-        <p className="break-words text-muted-foreground">{session?.user.email}</p>
-      </div>
-      {error && <ErrorNote>{error}</ErrorNote>}
+    <Page width="text">
+      <h1 className="text-display">Account</h1>
+      <p className="mt-2 break-words text-xl">{session?.user.email}</p>
+      {error && <div className="mt-6"><ErrorNote>{error}</ErrorNote></div>}
       {!orders && !error && <Loading />}
       {orders && (
         <>
-          <section className="flex flex-wrap items-center justify-between gap-4">
-            <p>{countCredits(credits ?? 0)} left</p>
+          <section className="on-tar mt-8 flex flex-wrap items-center justify-between gap-4 rounded bg-tar p-5 text-white sm:px-7">
+            <p className="text-2xl font-black tracking-tight tabular-nums">{countCredits(credits ?? 0)} left</p>
             <Button asChild><Link to="/pricing">Top up</Link></Button>
           </section>
-          <section className="space-y-3">
-            <h2 className="font-semibold">Purchases</h2>
-            {orders.length === 0 ? <p className="text-muted-foreground">No purchases yet.</p> : (
-              <ul className="divide-y border-y">
+          <section className="mt-12">
+            <h2 className="text-title">Purchases</h2>
+            {orders.length === 0 ? <p className="mt-3">No purchases yet.</p> : (
+              <ul className="mt-4 border-b-2 border-ink">
                 {orders.map((order) => (
-                  <li key={order.id} className="flex justify-between gap-4 py-3">
-                    <span>{countCredits(order.credits)}
-                      <span className="block text-sm text-muted-foreground">{new Date(order.created_at).toLocaleDateString()}</span>
+                  <li key={order.id} className="flex justify-between gap-4 border-t-2 border-ink py-3">
+                    <span className="font-extrabold">{countCredits(order.credits)}
+                      <span className="block font-normal text-ink-soft">{new Date(order.created_at).toLocaleDateString()}</span>
                     </span>
-                    <span className="text-right tabular-nums">{formatMoney(order.amount_total, order.currency)}
-                      {order.status === 'refunded' && <span className="block text-sm text-muted-foreground">Refunded</span>}
+                    <span className="text-right font-extrabold tabular-nums">{formatMoney(order.amount_total, order.currency)}
+                      {order.status === 'refunded' && <span className="block font-normal text-ink-soft">Refunded</span>}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="text-sm text-muted-foreground">
-              Need a refund or a receipt? Write to <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+            <p className="mt-4">
+              Need a refund or a receipt? Write to me at <a className="link break-words" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
             </p>
           </section>
         </>
       )}
-      <section className="flex flex-wrap gap-3 border-t pt-6">
-        <Button variant="outline" onClick={signOut}>Sign out</Button>
-        <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={remove}>
-          {busy ? 'Deleting…' : 'Delete account'}
-        </Button>
+      <section className="mt-14 flex flex-wrap gap-3">
+        <Button variant="tar" onClick={signOut}>Sign out</Button>
+        <Button variant="danger" disabled={busy} onClick={remove}>{busy ? 'Deleting…' : 'Delete account'}</Button>
       </section>
-    </div>
+    </Page>
   );
 }

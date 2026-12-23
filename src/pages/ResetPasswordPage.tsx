@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Notice } from '../components/Page';
 import { ErrorNote, Loading } from '../components/Status';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -19,10 +20,10 @@ export function ResetPasswordPage() {
   if (session === undefined) return <Loading />;
   if (!session) {
     return (
-      <div className="mx-auto max-w-sm space-y-4 py-8">
-        <h1 className="text-2xl font-semibold">This link has expired</h1>
-        <Link to="/forgot-password" className="text-primary underline underline-offset-4">Send a new reset link</Link>
-      </div>
+      <Notice title="This link has expired">
+        <p>Reset links work once, and only for a while.</p>
+        <Button asChild><Link to="/forgot-password">Send a new reset link</Link></Button>
+      </Notice>
     );
   }
 
@@ -37,16 +38,17 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 py-8">
-      <h1 className="text-2xl font-semibold">Choose a new password</h1>
+    <Notice title="Choose a new password">
+    <form onSubmit={submit} className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor="password">New password</Label>
         <Input id="password" type="password" required minLength={8} autoComplete="new-password" aria-describedby="hint"
           value={password} onChange={(e) => setPassword(e.target.value)} />
-        <p id="hint" className="text-sm text-muted-foreground">At least 8 characters.</p>
+        <p id="hint" className="text-base text-ink-soft">At least 8 characters.</p>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
-      <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</Button>
+      <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</Button>
     </form>
+    </Notice>
   );
 }

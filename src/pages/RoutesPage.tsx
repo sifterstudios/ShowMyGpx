@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
+import { Page } from '../components/Page';
 import { ErrorNote, Loading } from '../components/Status';
 import { Uploader } from '../components/Uploader';
 import { Button } from '../components/ui/button';
@@ -36,39 +37,43 @@ export function RoutesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Your routes</h1>
+    <Page>
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h1 className="text-display">Your routes</h1>
         {credits !== null && (
-          <p className="text-muted-foreground">
-            {countCredits(credits)} left.{' '}
-            <Link to="/pricing" className="text-primary underline underline-offset-4">Top up</Link>
+          <p className="text-xl">
+            <span className="font-extrabold tabular-nums">{countCredits(credits)} left.</span>{' '}
+            <Link to="/pricing" className="link">Top up</Link>
           </p>
         )}
       </div>
       <Uploader />
-      {error && <ErrorNote>{error}</ErrorNote>}
+      {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}
       {!routes && !error && <Loading />}
       {routes?.length === 0 && (
-        <p className="text-muted-foreground">
-          No routes yet. Export a GPX file from Strava, Garmin Connect, Komoot or your race's website, then choose it above. Your free credits are enough for a marathon.
-        </p>
+        <div className="mt-10 max-w-[38em]">
+          <h2 className="text-title">No routes yet</h2>
+          <p className="mt-3">
+            The race website often has a GPX file to download. Strava, Garmin Connect and Komoot can export one too. Choose it above and you're standing at the start.
+          </p>
+          <p className="mt-3">Adding a route costs nothing. You choose which kilometres to open, and your free credits are enough for a marathon.</p>
+        </div>
       )}
       {routes && routes.length > 0 && (
-        <ul className="divide-y rounded-lg border">
+        <ul className="mt-10 border-b-2 border-ink">
           {routes.map((route) => (
-            <li key={route.id} className="flex items-center gap-2 pr-2">
-              <Link to={`/routes/${route.id}`} className="min-w-0 flex-1 rounded-lg p-4 hover:bg-accent">
-                <span className="block truncate font-medium">{route.name}</span>
-                <span className="text-sm text-muted-foreground">
+            <li key={route.id} className="flex items-center gap-2 border-t-2 border-ink">
+              <Link to={`/routes/${route.id}`} className="group grid min-w-0 flex-1 items-center gap-x-8 gap-y-1 py-4 sm:grid-cols-[1fr_auto]">
+                <span className="line-clamp-2 break-words text-xl font-extrabold leading-snug decoration-line decoration-4 underline-offset-4 group-hover:underline">{route.name}</span>
+                <span className="tabular-nums text-ink-soft">
                   {formatDistance(route.distance_m)}, {route.opened} of {stretchCount(route.distance_m)} km opened
                 </span>
               </Link>
-              <Button variant="ghost" size="icon" aria-label={`Delete ${route.name}`} onClick={() => remove(route)}><Trash2 className="h-4 w-4" /></Button>
+              <Button variant="danger" size="icon" aria-label={`Delete ${route.name}`} onClick={() => remove(route)}><Trash2 className="h-5 w-5" /></Button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Page>
   );
 }

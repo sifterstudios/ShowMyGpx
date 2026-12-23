@@ -47,7 +47,7 @@ export interface Order {
 /** Error codes from the database and functions, in words. */
 const MESSAGES: Record<string, string> = {
   no_credits: 'You have no credits left.',
-  too_many_routes: 'You have 50 routes, which is the most we can keep. Delete one to add another.',
+  too_many_routes: 'You have 50 routes, which is the most one account can hold. Delete one to add another.',
   route_not_found: "This route doesn't exist any more.",
   not_signed_in: 'Your session has ended. Sign in again.',
 };

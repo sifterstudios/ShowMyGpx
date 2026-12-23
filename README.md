@@ -6,7 +6,7 @@ Upload a GPX file and travel the route in Street View. One credit opens one kilo
 - **Backend:** Supabase (login, Postgres, functions) and Stripe Checkout
 - **Imagery:** Google Street View through the Maps JavaScript API, then public photos from Mapillary, beside an OpenStreetMap map
 
-Going live: [docs/launch.md](docs/launch.md). What it should feel like: [docs/stories.md](docs/stories.md).
+Going live: [docs/launch.md](docs/launch.md). What it should feel like: [docs/stories.md](docs/stories.md). Who it is for and how it speaks: [PRODUCT.md](PRODUCT.md). How it looks: [DESIGN.md](DESIGN.md).
 
 ## Develop
 
@@ -34,5 +34,6 @@ Emails sent locally arrive at http://127.0.0.1:57324.
 - **One panorama per visit.** Google bills for each `StreetViewPanorama` created. `StopImage.tsx` creates it on the first opened Google stop and reuses it.
 - **No imagery leaves Google.** Their terms forbid storing, downloading or exporting Street View, and in the EEA the *Static* API can't be shown with any map.
 - **No credit without an image.** The page checks for a Google panorama or decodes a Mapillary photo before offering to open a kilometre. A credit is spent only on a click, or while stepping or playing after the person has agreed to that.
+- **No Street View in pictures of the site.** Google forbids screenshots of it "for any purpose". The front page and link preview use KartaView photos instead: see [docs/credits.md](docs/credits.md).
 - **Mapillary photos are linked, never stored,** and always show the logo, photographer and licence.
 - **Opening is enforced on the page.** Someone technical could look up images for their own route without paying. They already have the file, and it costs us about a cent.

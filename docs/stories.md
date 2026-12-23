@@ -2,7 +2,7 @@
 
 The browser tests in `tests/e2e` use these ids.
 
-**S1 Getting in.** Someone with a race in six weeks finds the site on their phone. They see what it does and costs before giving an email address. They confirm the address and land on their routes with 50 free credits. A forgotten password or a lost confirmation email never needs our help.
+**S1 Getting in.** Someone with a race in six weeks finds the site on their phone. They travel an example road on the front page, choose a few kilometres to see what those would cost, and read the prices, all before giving an email address. They confirm the address and land on their routes with 50 free credits. A forgotten password or a lost confirmation email never needs our help.
 
 **S2 Travelling a route.** They choose a GPX file from a watch, planner or race site. They step, play, drag or tap the map, and the image faces the way they will be heading, with their place marked. Where Google has no image, a public Mapillary photo can fill in, with its contributor named. Where nobody has one, the page says so and they carry on. If an image fails to load, they retry without losing their place or paying again. A file that can't be used is explained in plain words.
 

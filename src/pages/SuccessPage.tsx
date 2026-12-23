@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Notice } from '../components/Page';
+import { RoadScene } from '../components/Painted';
 import { Loading } from '../components/Status';
 import { Button } from '../components/ui/button';
 import { SUPPORT_EMAIL } from '../lib/config';
@@ -37,32 +39,33 @@ function CheckoutResult({ sessionId }: { sessionId: string | null }) {
 
   if (order?.status === 'refunded') {
     return (
-      <div className="mx-auto max-w-md space-y-4 py-12" role="status">
-        <h1 className="text-2xl font-semibold">This payment was refunded</h1>
-        <Button asChild variant="outline"><Link to="/account">Check your account</Link></Button>
+      <div className="flex flex-1 flex-col" role="status">
+        <Notice title="This payment was refunded">
+          <Button asChild variant="tar"><Link to="/account">Check your account</Link></Button>
+        </Notice>
       </div>
     );
   }
   if (order) {
     return (
-      <div className="mx-auto max-w-md space-y-4 py-12" role="status">
-        <h1 className="text-2xl font-semibold">Thank you, your credits are ready</h1>
-        <p className="text-muted-foreground">
-          {countCredits(order.credits)} added to your account for {formatMoney(order.amount_total, order.currency)}.
-        </p>
-        <Button asChild><Link to="/">Go to your routes</Link></Button>
+      <div className="flex flex-1 flex-col" role="status">
+        <Notice title="Thank you, your credits are ready" scene={<RoadScene frame={12} lines={[`${order.credits} km`, 'to go']} className="flex min-h-80" />}>
+          <p>{countCredits(order.credits)} added to your account for {formatMoney(order.amount_total, order.currency)}.</p>
+          <Button asChild><Link to="/">Go to your routes</Link></Button>
+        </Notice>
       </div>
     );
   }
   if (!slow) return <Loading label="Confirming your payment" />;
   return (
-    <div className="mx-auto max-w-md space-y-4 py-12" role="status">
-      <h1 className="text-2xl font-semibold">We haven't seen your payment yet</h1>
-      <p className="text-muted-foreground">
+    <div className="flex flex-1 flex-col" role="status">
+      <Notice title="I haven't seen your payment yet">
+      <p>
         Some payments take a few minutes. Your credits appear in your account as soon as it's confirmed, and you can close this page.
-        If they're missing after an hour, write to <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+        If they're missing after an hour, write to me at <a className="link break-words" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
       </p>
-      <Button asChild variant="outline"><Link to="/account">Check your account</Link></Button>
+      <Button asChild variant="tar"><Link to="/account">Check your account</Link></Button>
+      </Notice>
     </div>
   );
 }

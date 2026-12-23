@@ -44,7 +44,7 @@ export function PackList({ secondary }: { secondary?: boolean }) {
         ))}
       </ul>
       <p className="mt-5 max-w-prose">
-        You pay once, through Stripe. Nothing renews and credits don't expire. Changed your mind? Unused top-ups are refunded within 14 days.
+        You pay once, through Stripe. Nothing renews and credits don't expire. You can request a refund for an unused top-up within 14 days.
       </p>
     </div>
   );

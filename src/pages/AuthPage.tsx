@@ -53,7 +53,7 @@ export function AuthPage({ mode }: { mode: keyof typeof COPY }) {
       setError(authMessage(error));
       setUnconfirmed(isAuthApiError(error) && error.code === 'email_not_confirmed');
     } else if (mode === 'sign-up') {
-      setSent(`I sent a link to ${email}. Open it to confirm your address and start with your free credits. If you already have an account, sign in instead.`);
+      setSent(`If you're new here, a confirmation link is on its way to ${email}. Open it to start with your free credits. If you already have an account, sign in instead.`);
     } else if (mode === 'forgot') {
       setSent(`If ${email} has an account, a reset link is on its way.`);
     }

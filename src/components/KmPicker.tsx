@@ -20,7 +20,7 @@ export function KmPicker() {
   });
   return (
     <div className="on-tar rounded bg-tar p-4 text-white sm:p-7">
-      <p className="font-bold">A half marathon, {HALF_MARATHON} km</p>
+      <p className="font-bold">A half marathon</p>
       <div className="my-2 grid grid-cols-7 md:grid-cols-[repeat(21,minmax(0,1fr))]">
         {Array.from({ length: HALF_MARATHON }, (_, n) => (
           <button key={n} type="button" aria-label={`Kilometre ${n + 1}`} aria-pressed={picked.has(n)} onClick={() => toggle(n)} className="group flex h-12 items-center px-1 md:h-16">

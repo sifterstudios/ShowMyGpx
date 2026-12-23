@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Imagery } from '../hooks/useImagery';
-import type { Photo } from '../lib/mapillary';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { GoogleImagery, Imagery } from '../hooks/useImagery';
+import type { LoadedPhoto } from '../lib/mapillary';
 import { loadStreetView } from '../lib/street-view';
 import { Button } from './ui/button';
 
@@ -9,21 +9,22 @@ interface Props {
   heading: number;
   /** Shown instead of the image while its kilometre hasn't been opened. */
   gate: ReactNode | null;
+  shown: GoogleImagery | null;
+  onShown: (imagery: GoogleImagery) => void;
   onRetry: () => void;
 }
 
-export function StopImage({ imagery, heading, gate, onRetry }: Props) {
-  const pano = imagery.kind === 'google' && !gate ? imagery.pano : null;
-  const [broken, setBroken] = useState<Imagery | null>(null);
-  const [shown, setShown] = useState<string | null>(null);
+export function StopImage({ imagery, heading, gate, shown, onShown, onRetry }: Props) {
+  const google = imagery.kind === 'google' && !gate ? imagery : null;
+  const [broken, setBroken] = useState<GoogleImagery | null>(null);
   const failed = imagery.kind === 'failed' || broken === imagery;
-  const showsPanorama = pano !== null && shown === pano && !failed;
-  const showsPhoto = imagery.kind === 'photo' && !gate && !failed;
+  const showsPanorama = google !== null && shown === google && !failed;
+  const showsPhoto = imagery.kind === 'photo' && !gate;
 
   return (
     <div className="relative h-full w-full bg-muted">
-      <Panorama pano={pano} heading={heading} visible={showsPanorama} onShown={setShown} onFailed={() => setBroken(imagery)} />
-      {showsPhoto && <PublicPhoto key={imagery.photo.id} photo={imagery.photo} onFailed={() => setBroken(imagery)} />}
+      <Panorama imagery={google} heading={heading} visible={showsPanorama} onShown={onShown} onFailed={setBroken} />
+      {showsPhoto && <PublicPhoto photo={imagery.photo} />}
       {!showsPanorama && !showsPhoto && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-muted p-4 text-center">
           {failed ? (
@@ -50,14 +51,15 @@ export function StopImage({ imagery, heading, gate, onRetry }: Props) {
  * One panorama that moves along the route. Google bills for each
  * StreetViewPanorama created, so it is made once, when first needed, and reused.
  */
-function Panorama({ pano, heading, visible, onShown, onFailed }: {
-  pano: string | null; heading: number; visible: boolean; onShown: (pano: string) => void; onFailed: () => void;
+function Panorama({ imagery, heading, visible, onShown, onFailed }: {
+  imagery: GoogleImagery | null;
+  heading: number;
+  visible: boolean;
+  onShown: (imagery: GoogleImagery) => void;
+  onFailed: (imagery: GoogleImagery) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const panorama = useRef<google.maps.StreetViewPanorama | null>(null);
-  const report = useRef({ onShown, onFailed });
-  useEffect(() => { report.current = { onShown, onFailed }; });
-
   useEffect(() => {
     const observer = new ResizeObserver(() => {
       if (panorama.current) google.maps.event.trigger(panorama.current, 'resize');
@@ -71,10 +73,15 @@ function Panorama({ pano, heading, visible, onShown, onFailed }: {
   }, []);
 
   useEffect(() => {
-    if (pano === null) return;
+    if (!imagery) return;
+    const { pano } = imagery;
     let stale = false;
     let listener: google.maps.MapsEventListener | undefined;
-    const timeout = setTimeout(() => report.current.onFailed(), 8000);
+    const timeout = setTimeout(() => {
+      stale = true;
+      listener?.remove();
+      onFailed(imagery);
+    }, 8000);
 
     void loadStreetView().then((lib) => {
       if (stale || !box.current) return;
@@ -85,37 +92,48 @@ function Panorama({ pano, heading, visible, onShown, onFailed }: {
       const show = () => {
         if (stale || view.getPano() !== pano) return;
         clearTimeout(timeout);
-        if (view.getStatus() !== lib.StreetViewStatus.OK) return report.current.onFailed();
+        if (view.getStatus() !== lib.StreetViewStatus.OK) return onFailed(imagery);
         view.setPov({ heading, pitch: 0 });
         view.setVisible(true);
-        report.current.onShown(pano);
+        onShown(imagery);
       };
       if (view.getPano() === pano && view.getStatus() === lib.StreetViewStatus.OK) return show();
       listener = view.addListener('status_changed', show);
       view.setPano(pano);
-    }).catch(() => { if (!stale) report.current.onFailed(); });
+    }).catch(() => { if (!stale) {
+        clearTimeout(timeout);
+        onFailed(imagery);
+      } });
 
     return () => {
       stale = true;
       clearTimeout(timeout);
       listener?.remove();
     };
-  }, [pano, heading]);
+  }, [imagery, heading, onShown, onFailed]);
 
-  return <div ref={box} className="h-full w-full" data-testid="panorama" inert={!visible} />;
+  return <div ref={box} className={`h-full w-full ${visible ? '' : 'opacity-0'}`} data-testid="panorama" inert={!visible} />;
 }
 
-/** Mapillary's terms ask for its logo, a link and the photographer's name on every photo. */
-function PublicPhoto({ photo, onFailed }: { photo: Photo; onFailed: () => void }) {
+/** Credit the photographer and link to the original photo and its licence. */
+function PublicPhoto({ photo }: { photo: LoadedPhoto }) {
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const { element } = photo;
+    element.alt = `View along the route, shared by ${photo.author}`;
+    element.className = 'h-full w-full object-contain';
+    frame.current?.append(element);
+    return () => element.remove();
+  }, [photo]);
+
   return (
     <figure className="absolute inset-0 bg-black">
-      <img src={photo.url} alt={`View along the route, photographed by ${photo.author}`} onError={onFailed}
-        className="h-full w-full object-contain" />
+      <div ref={frame} className="h-full w-full" />
       <figcaption className="absolute bottom-0 left-0 flex max-w-full flex-wrap items-center gap-x-2 bg-black/75 px-3 py-2 text-xs text-white">
         <a href={`https://www.mapillary.com/app/?pKey=${encodeURIComponent(photo.id)}`} target="_blank" rel="noopener noreferrer">
           <img src="/mapillary.svg" alt="Mapillary" className="h-3.5" />
         </a>
-        <span className="break-all">by {photo.author}{photo.takenAt > 0 && `, ${new Date(photo.takenAt).getFullYear()}`}</span>
+        <span className="break-all">shared by {photo.author}{photo.takenAt > 0 && `, ${new Date(photo.takenAt).getFullYear()}`}</span>
         <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA</a>
       </figcaption>
     </figure>

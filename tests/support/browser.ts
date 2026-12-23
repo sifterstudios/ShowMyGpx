@@ -46,6 +46,10 @@ function fakeGoogle() {
       { location }: { location: { lat: number; lng: number } },
       callback: (data: { location: { pano: string } } | null, status: string) => void,
     ) {
+      const control = window as unknown as { holdLookupFrom?: number; releaseLookup?: () => void };
+      if (control.holdLookupFrom !== undefined && location.lat >= control.holdLookupFrom) {
+        await new Promise<void>((resolve) => { control.releaseLookup = resolve; });
+      }
       // No Street View at 200 m, where Mapillary has a photo, or at 700 m, where nobody has.
       if ((location.lat > 60.0016 && location.lat < 60.0021) || (location.lat > 60.0060 && location.lat < 60.0064)) {
         callback(null, 'ZERO_RESULTS');

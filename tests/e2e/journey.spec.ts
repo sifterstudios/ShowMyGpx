@@ -64,7 +64,7 @@ test('S2 S3 pays per kilometre looked at, with photos and gaps', async ({ page }
   // Google has nothing at 200 m, but a Mapillary user does, and gets the credit.
   const next = page.getByRole('button', { name: 'Next stop' });
   for (let i = 0; i < 4; i++) await next.click();
-  await expect(page.getByRole('img', { name: 'photographed by trail_walker' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'shared by trail_walker' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mapillary' })).toHaveAttribute('href', /pKey=123/);
   await expect(page.getByRole('link', { name: 'CC BY-SA' })).toBeVisible();
   for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
@@ -113,6 +113,80 @@ test('S3 opening along the way needs agreement and never applies to jumps', asyn
   await expect(page.getByText('2 of 2 km opened. 48 credits left.')).toBeVisible();
   await page.getByRole('button', { name: 'Ask me each time' }).click();
   await expect(page.getByRole('button', { name: 'Ask me each time' })).toHaveCount(0);
+});
+
+test('S3 a Mapillary photo has to load before a credit can be spent', async ({ page }) => {
+  await signedIn(page);
+  const fail = (route: import('@playwright/test').Route) => route.fulfill({ status: 404, body: 'Photo removed' });
+  await page.route('https://photos.test/**', fail);
+  await upload(page);
+  const next = page.getByRole('button', { name: 'Next stop' });
+  for (let i = 0; i < 3; i++) await next.click();
+  await page.getByRole('checkbox', { name: /Use 1 credit for each new km/ }).check();
+  await next.click();
+  await expect(page.getByText("The image didn't load")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open for 1 credit' })).toHaveCount(0);
+  await expect(page.getByText('50 credits left')).toBeVisible();
+
+  await page.unroute('https://photos.test/**', fail);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Open for 1 credit' })).toBeEnabled();
+  await expect(page.getByText('50 credits left')).toBeVisible();
+  await openKm(page);
+  await expect(page.getByRole('img', { name: 'shared by trail_walker' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { made: number }).made)).toBe(0);
+});
+
+test('S3 consent applies to a new step and hiding the tab cancels a pending spend', async ({ page }) => {
+  await signedIn(page);
+  await upload(page);
+  const next = page.getByRole('button', { name: 'Next stop' });
+  const open = page.getByRole('button', { name: 'Open for 1 credit' });
+  await expect(open).toBeEnabled();
+  await next.click();
+  await page.getByRole('checkbox', { name: /Use 1 credit for each new km/ }).check();
+  await expect(open).toBeEnabled();
+  await expect(page.getByText('50 credits left')).toBeVisible();
+  await openKm(page);
+  await expect(page.getByText('49 credits left')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Step', exact: true }).selectOption('500');
+  await page.evaluate(() => {
+    (window as unknown as { holdLookupFrom: number }).holdLookupFrom = 60.008;
+  });
+  await next.click();
+  await next.click();
+  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { releaseLookup?: unknown }).releaseLookup))
+    .toBe('function');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const control = window as unknown as { releaseLookup: () => void; holdLookupFrom?: number };
+    delete control.holdLookupFrom;
+    control.releaseLookup();
+  });
+  await expect(page.getByRole('heading', { name: 'Look around from 1.0 km to 2.3 km' })).toBeVisible();
+  await expect(open).toBeEnabled();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('1 of 2 km opened. 49 credits left.')).toBeVisible();
+});
+
+test('S3 a distance just below two kilometres costs one credit', async ({ page }) => {
+  await signedIn(page);
+  const file = {
+    ...gpxFile(),
+    // 1999.7 m: rounding the stored distance up would invent a second stretch.
+    buffer: Buffer.from('<gpx><rte><rtept lat="0" lon="0"/><rtept lat="0.017984" lon="0"/></rte></gpx>'),
+  };
+  await upload(page, file);
+  await expect(page.getByText('0 of 1 km opened. 50 credits left.')).toBeVisible();
+  await openKm(page);
+  await jumpToEnd(page);
+  await expect(page.getByText('1 of 1 km opened. 49 credits left.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open for 1 credit' })).toHaveCount(0);
 });
 
 test('S3 running out of credits leads to a top-up', async ({ page }) => {

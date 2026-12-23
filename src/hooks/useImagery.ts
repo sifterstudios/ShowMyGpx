@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Stop } from '../lib/gpx';
-import { findPhoto, type Photo } from '../lib/mapillary';
+import { findPhoto, type LoadedPhoto } from '../lib/mapillary';
 import { findPanorama } from '../lib/street-view';
 
 /** Farthest an image may be from the stop before we call it "no images". */
@@ -8,10 +8,12 @@ const RADIUS = 40;
 
 export type Imagery =
   | { kind: 'loading' }
-  | { kind: 'google'; pano: string }
-  | { kind: 'photo'; photo: Photo }
+  | GoogleImagery
+  | { kind: 'photo'; photo: LoadedPhoto }
   | { kind: 'none' }
   | { kind: 'failed' };
+
+export interface GoogleImagery { kind: 'google'; pano: string }
 
 const LOADING: Imagery = { kind: 'loading' };
 const FAILED: Imagery = { kind: 'failed' };
@@ -28,14 +30,14 @@ export function useImagery(stop: Stop): { imagery: Imagery; retry: () => void } 
   }, []);
 
   useEffect(() => {
-    let stale = false;
+    const controller = new AbortController();
     // Dragging the slider passes many stops; only look up the one it rests on.
     const timer = setTimeout(async () => {
-      const imagery = await lookUp(stop).catch(() => FAILED);
-      if (!stale) setFound({ stop, attempt, imagery });
+      const imagery = await lookUp(stop, controller.signal).catch(() => FAILED);
+      if (!controller.signal.aborted) setFound({ stop, attempt, imagery });
     }, 120);
     return () => {
-      stale = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [stop, attempt]);
@@ -46,10 +48,11 @@ export function useImagery(stop: Stop): { imagery: Imagery; retry: () => void } 
   return { imagery: keyRejected ? FAILED : current, retry };
 }
 
-async function lookUp([lat, lon, heading]: Stop): Promise<Imagery> {
+async function lookUp([lat, lon, heading]: Stop, signal: AbortSignal): Promise<Imagery> {
   const at = { lat, lon };
-  const pano = await findPanorama(at, RADIUS);
+  const pano = await findPanorama(at, RADIUS, signal);
+  signal.throwIfAborted();
   if (pano) return { kind: 'google', pano };
-  const photo = await findPhoto(at, heading, RADIUS);
+  const photo = await findPhoto(at, heading, RADIUS, signal);
   return photo ? { kind: 'photo', photo } : { kind: 'none' };
 }

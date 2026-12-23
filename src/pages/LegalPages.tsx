@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { OPERATOR, SITE_NAME, SUPPORT_EMAIL } from '../lib/config';
+import { MAPILLARY_TOKEN, OPERATOR, SITE_NAME, SUPPORT_EMAIL } from '../lib/config';
 
 const UPDATED = '23 December 2026';
 const contact = <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">{SUPPORT_EMAIL}</a>;
@@ -34,7 +34,7 @@ export function TermsPage() {
       <Part title="What you buy">
         <p>One credit opens one kilometre of one route, for as long as you keep that route in your account. The last kilometre includes any metres left over. Credits don't expire. If you delete a route, opening it again costs new credits.</p>
         <p>Prices are shown before you pay, and payment is a single charge handled by Stripe. Nothing renews.</p>
-        <p>Images come from Google Street View and from Mapillary, and don't cover every road or trail. We look for images before asking for a credit, and a place without any costs nothing. An open kilometre can still have gaps. You choose whether to spend each credit yourself or to spend one at each new kilometre as you move along.</p>
+        <p>Images come from Google Street View{MAPILLARY_TOKEN && ' and Mapillary'}. Coverage varies by road and trail. We look for images before asking for a credit, and a place without any costs nothing. An open kilometre can still have gaps. You choose whether to spend each credit yourself or to spend one at each new kilometre as you move along.</p>
       </Part>
       <Part title="Refunds">
         <p>We refund unused top-ups requested within 14 days of purchase. Write to {contact}.</p>
@@ -47,12 +47,12 @@ export function TermsPage() {
           <a className="underline" href="https://policies.google.com/privacy">Google Privacy Policy</a>. You may not copy, download or scrape Street View imagery from this site.
         </p>
       </Part>
-      <Part title="Mapillary">
+      {MAPILLARY_TOKEN && <Part title="Mapillary">
         <p>
           Some photos are shared by the public through <a className="underline" href="https://www.mapillary.com">Mapillary</a> under the{' '}
-          <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA licence</a>. Each one names its photographer. Your credits pay for our service, not for these photos, which are free to view on Mapillary.
+          <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 licence</a>. Each photo names its contributor. Your credits pay for opening stretches. These photos are free to view on Mapillary.
         </p>
-      </Part>
+      </Part>}
       <Part title="Using it safely">
         <p>Images can be years old. Roads, signs and closures change, so follow the organiser's instructions and what you see on the day.</p>
       </Part>
@@ -76,7 +76,9 @@ export function PrivacyPage() {
       </Part>
       <Part title="Who else receives data">
         <p>Supabase stores our database and handles sign-in. Our email provider delivers account messages. Vercel hosts the site. Stripe handles payments.</p>
-        <p>When you open a route, Google receives your IP address and the places you view, under the <a className="underline" href="https://policies.google.com/privacy">Google Privacy Policy</a>. Where Google has no image, Mapillary (run by Meta) receives the same, under the <a className="underline" href="https://www.mapillary.com/privacy">Mapillary Privacy Policy</a>. The map provider, OpenStreetMap unless the map says otherwise, receives your IP address and the area shown.</p>
+        <p>When you visit a stop, Google receives your IP address and the stop's coordinates to check for imagery, even before you spend a credit. See the <a className="underline" href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+        {MAPILLARY_TOKEN && <p>If Google has no image, Mapillary (run by Meta) receives your IP address and the area around the stop to check for a photo. See the <a className="underline" href="https://www.mapillary.com/privacy">Mapillary Privacy Policy</a>.</p>}
+        <p>The map provider, OpenStreetMap unless the map says otherwise, receives your IP address and the area shown.</p>
         <p>Some of these companies process data outside the EEA, under the safeguards in their agreements.</p>
       </Part>
       <Part title="Cookies">

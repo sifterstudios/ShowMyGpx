@@ -106,9 +106,11 @@ export async function getRoute(id: string): Promise<SavedRoute | null> {
 /** Saves a route, or finds the one already saved from the same file. */
 export async function saveRoute(route: ParsedRoute): Promise<string> {
   const hash = await fingerprint(route.stops);
+  // Keep the billing distance below the next kilometre until the route reaches it.
+  const distanceM = Math.max(1, Math.floor(route.distance));
   const { data, error } = await supabase
     .from('routes')
-    .insert({ name: route.name, stops: route.stops, distance_m: Math.max(1, Math.round(route.distance)), fingerprint: hash })
+    .insert({ name: route.name, stops: route.stops, distance_m: distanceM, fingerprint: hash })
     .select('id')
     .single();
   if (data) return data.id;

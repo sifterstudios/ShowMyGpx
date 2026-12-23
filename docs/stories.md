@@ -2,9 +2,9 @@
 
 The browser tests in `tests/e2e` use these ids.
 
-**S1 Getting in.** Someone with a race in six weeks finds the site on their phone. They see what it does and costs before giving an email address. They confirm the address and land on their routes with one free credit. A forgotten password or a lost confirmation email never needs our help.
+**S1 Getting in.** Someone with a race in six weeks finds the site on their phone. They see what it does and costs before giving an email address. They confirm the address and land on their routes with 50 free credits. A forgotten password or a lost confirmation email never needs our help.
 
-**S2 Travelling a route.** They choose a GPX file from a watch, planner or race site. They step, play, drag or tap the map, and the image faces the way they will be heading, with their place marked. Where Google has no image, a public Mapillary photo fills in, with its photographer named. Where nobody has one, the page says so and they carry on. If an image fails to load, they retry without losing their place or paying again. A file that can't be used is explained in plain words.
+**S2 Travelling a route.** They choose a GPX file from a watch, planner or race site. They step, play, drag or tap the map, and the image faces the way they will be heading, with their place marked. Where Google has no image, a public Mapillary photo can fill in, with its contributor named. Where nobody has one, the page says so and they carry on. If an image fails to load, they retry without losing their place or paying again. A file that can't be used is explained in plain words.
 
 **S3 Paying for what they look at.** One credit opens the kilometre they are in, for good. They see how many credits they have before spending one. Looking at km 10 and km 250 costs 2 credits. They can agree to open each new kilometre as they step or play, and stop that at any time. Jumping along the slider or map always asks. A place without images never costs anything. Someone with the free credits can see a whole marathon.
 

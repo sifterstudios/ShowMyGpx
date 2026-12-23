@@ -25,14 +25,14 @@ Emails sent locally arrive at http://127.0.0.1:57324.
 | --- | --- |
 | Types, lint, unit tests | `npm run typecheck`, `npm run lint`, `npm test` |
 | Credits, payments and access, on the local backend | `npm run test:integration` |
-| Whole journeys in a browser, with Google mocked | `npm run test:e2e` |
+| Whole journeys in a browser, with Google and Mapillary mocked | `npm run test:e2e` |
 
 ## Rules that must hold
 
 - **Only the database changes credits.** People can read their balance and call `open_stretch`; nothing else. The rules are in `supabase/migrations/20261223120000_credits.sql`.
 - **A payment counts once.** Stripe repeats events, so `fulfil_order` ignores a session it has seen. The webhook answers with an error when anything fails, and Stripe tries again.
-- **One panorama per visit.** Google bills for each `StreetViewPanorama` created. `StreetView.tsx` makes one and moves it.
+- **One panorama per visit.** Google bills for each `StreetViewPanorama` created. `StopImage.tsx` creates it on the first opened Google stop and reuses it.
 - **No imagery leaves Google.** Their terms forbid storing, downloading or exporting Street View, and in the EEA the *Static* API can't be shown with any map.
-- **No credit without an image.** The page looks for one before offering to open a kilometre. A credit is spent only on a click, or while stepping or playing after the person has agreed to that.
+- **No credit without an image.** The page checks for a Google panorama or decodes a Mapillary photo before offering to open a kilometre. A credit is spent only on a click, or while stepping or playing after the person has agreed to that.
 - **Mapillary photos are linked, never stored,** and always show the logo, photographer and licence.
 - **Opening is enforced on the page.** Someone technical could look up images for their own route without paying. They already have the file, and it costs us about a cent.

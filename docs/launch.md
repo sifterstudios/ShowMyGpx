@@ -4,7 +4,7 @@ Complete these steps before opening the service to paying customers. Each needs 
 
 ## 1. Decide
 
-- [ ] Prices in `supabase/functions/_shared/packs.ts`: 50 credits for $5, 110 for $10 and 250 for $20. One credit opens 1 km and new accounts get 50. The owner chose $0.10 with discounts on 23 December 2026; the discount sizes are proposals.
+- [ ] Prices in `supabase/functions/_shared/packs.ts`: 50 credits for $5, 110 for $10 and 250 for $20. One credit opens 1 km and new accounts get 50. The owner chose these packs on 23 December 2026.
 - [ ] Read the terms and privacy pages (`src/pages/LegalPages.tsx`). They are drafts and haven't been checked by a lawyer.
 - [ ] VAT. Selling digital services to consumers can require registration at home and in the EU. Ask an accountant. Prices are sent to Stripe as tax-inclusive; set `STRIPE_TAX=true` once Stripe Tax is set up.
 
@@ -17,7 +17,7 @@ Complete these steps before opening the service to paying customers. Each needs 
 
 ## 3. Mapillary
 
-- [ ] Write to support@mapillary.com, describe the product and ask them to confirm that showing photos in a paid service is fine. Their [terms](https://www.mapillary.com/terms) allow commercial use for listed purposes and rule out mere redistribution. Leave `VITE_MAPILLARY_TOKEN` empty until they answer: the site then works with Google only, and the landing, terms and privacy pages need their Mapillary sentences removed.
+- [ ] Write to support@mapillary.com, describe the product and ask them to confirm that showing photos in a paid service is fine. Their [terms](https://www.mapillary.com/terms) allow commercial use for listed purposes and rule out mere redistribution. Leave `VITE_MAPILLARY_TOKEN` empty until they confirm the use. The site then works with Google only and omits Mapillary from the landing, terms and privacy pages.
 - [ ] Register an application and use its client token. It is visible in the page. Never use the client secret.
 - [ ] Try three real routes, at least one on trails. Check that photos appear, are the right way up and face along the route. This has only been tested with made-up photos.
 

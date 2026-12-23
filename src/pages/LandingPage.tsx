@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { FREE_CREDITS } from '../../supabase/functions/_shared/packs';
 import { PackList } from '../components/PackList';
 import { Button } from '../components/ui/button';
+import { MAPILLARY_TOKEN } from '../lib/config';
 
 const STEPS = [
   ['Bring your route', 'Export a GPX file from Strava, Garmin Connect, Komoot or the race website.'],
@@ -29,7 +30,7 @@ export function LandingPage() {
           ))}
         </ol>
         <p className="mt-8 text-sm text-muted-foreground">
-          Images come from Google Street View and, where Google has none, from people who share theirs on Mapillary. Trails and remote roads can still have gaps. You never pay for those.
+          Images come from Google Street View. {MAPILLARY_TOKEN && 'Where Google has no image, public Mapillary photos may fill in. '}Trails and remote roads can still have gaps. You never pay for those.
         </p>
       </section>
       <section className="space-y-6">

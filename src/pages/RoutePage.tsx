@@ -6,7 +6,7 @@ import { ErrorNote, Loading } from '../components/Status';
 import { StopImage } from '../components/StopImage';
 import { Button } from '../components/ui/button';
 import { Slider } from '../components/ui/slider';
-import { useImagery } from '../hooks/useImagery';
+import { useImagery, type GoogleImagery } from '../hooks/useImagery';
 import { formatDistance } from '../lib/geo';
 import { BASE_SPACING, pickStops, stretchAt, stretchCount } from '../lib/gpx';
 import { countCredits } from '../lib/money';
@@ -17,6 +17,11 @@ const SPACINGS = [25, 50, 100, 200, 500];
 const PLAY_MS = 2500;
 /** Playing hurries past places without images. */
 const PLAY_EMPTY_MS = 600;
+
+interface Position {
+  index: number;
+  autoOpen: 'step' | 'play' | null;
+}
 
 export default function RoutePage() {
   const { id = '' } = useParams();
@@ -51,10 +56,24 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   const [spacing, setSpacing] = useState(() => (spacings.includes(50) ? 50 : spacings[0]));
   const picked = useMemo(() => pickStops(stops, spacing), [stops, spacing]);
 
-  const [index, setIndex] = useState(0);
+  const [position, setPosition] = useState<Position>({ index: 0, autoOpen: null });
+  const currentPosition = useRef(position);
+  const move = useCallback((next: Position) => {
+    currentPosition.current = next;
+    setPosition(next);
+  }, []);
+  const { index } = position;
   const [playing, setPlaying] = useState(false);
+  const playingNow = useRef(false);
+  const setPlayback = useCallback((value: boolean) => {
+    playingNow.current = value;
+    setPlaying(value);
+    const current = currentPosition.current;
+    if (!value && current.autoOpen === 'play') move({ ...current, autoOpen: null });
+  }, [move]);
   const stop = stops[index];
   const { imagery, retry } = useImagery(stop);
+  const [shown, setShown] = useState<GoogleImagery | null>(null);
 
   const [credits, setCredits] = useState(startCredits);
   const [opened, setOpened] = useState(() => new Set(route.opened));
@@ -62,8 +81,13 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   const [error, setError] = useState<string | null>(null);
   /** The person agreed to spend a credit at each new kilometre they step or play into. */
   const [keepOpening, setKeepOpening] = useState(false);
-  /** Reached by stepping or playing, not by jumping along the slider or map. */
-  const [stepped, setStepped] = useState(false);
+  const consent = useRef(false);
+  const setConsent = useCallback((value: boolean) => {
+    consent.current = value;
+    setKeepOpening(value);
+    const current = currentPosition.current;
+    if (!value && current.autoOpen) move({ ...current, autoOpen: null });
+  }, [move]);
 
   const stretch = stretchAt(stop[3], count);
   const isOpen = opened.has(stretch);
@@ -71,8 +95,8 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   const needsCredit = hasImage && !isOpen;
 
   const busy = useRef(false);
-  const open = useCallback(async (which: number) => {
-    if (busy.current) return;
+  const open = useCallback(async (which: number, requested: Position) => {
+    if (busy.current || currentPosition.current !== requested) return;
     busy.current = true;
     setOpening(true);
     setError(null);
@@ -82,45 +106,59 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
     } catch (e) {
       setError(messageOf(e));
       // Never keep trying to spend on its own after a failure.
-      setKeepOpening(false);
-      getCredits().then(setCredits, () => {});
+      setConsent(false);
+      // Keep this request in flight until the balance refresh finishes.
+      await getCredits().then(setCredits, () => {});
     } finally {
       busy.current = false;
       setOpening(false);
     }
-  }, [route.id]);
+  }, [route.id, setConsent]);
 
   useEffect(() => {
-    if (needsCredit && keepOpening && stepped && credits > 0 && !opening) void open(stretch);
-  }, [needsCredit, keepOpening, stepped, credits, opening, open, stretch]);
+    if (needsCredit && position.autoOpen && consent.current && !document.hidden && credits > 0 && !opening) {
+      void open(stretch, position);
+    }
+  }, [needsCredit, position, credits, opening, open, stretch]);
 
   const jumpTo = useCallback((next: number) => {
-    setPlaying(false);
-    setStepped(false);
-    setIndex(next);
-  }, []);
+    setPlayback(false);
+    move({ index: next, autoOpen: null });
+  }, [move, setPlayback]);
 
-  const step = useCallback((direction: 1 | -1) => {
-    const next = direction === 1 ? picked.find((i) => i > index) : picked.findLast((i) => i < index);
-    if (next === undefined) return setPlaying(false);
-    setStepped(true);
-    setIndex(next);
-  }, [picked, index]);
+  const retryImage = () => {
+    const current = currentPosition.current;
+    if (current.autoOpen) move({ ...current, autoOpen: null });
+    retry();
+  };
+
+  const step = useCallback((direction: 1 | -1, source: 'step' | 'play' = 'step') => {
+    const from = currentPosition.current.index;
+    const next = direction === 1 ? picked.find((i) => i > from) : picked.findLast((i) => i < from);
+    if (next === undefined) return setPlayback(false);
+    move({ index: next, autoOpen: consent.current && !document.hidden ? source : null });
+  }, [move, picked, setPlayback]);
 
   // Playing waits for the image, for a kilometre to be opened, and for a retry.
-  const ready = imagery.kind === 'none' || (hasImage && isOpen);
+  const ready = imagery.kind === 'none' || (isOpen && (imagery.kind === 'photo' || imagery === shown));
   useEffect(() => {
     if (!playing || !ready) return;
-    const timer = setTimeout(() => step(1), hasImage ? PLAY_MS : PLAY_EMPTY_MS);
+    const timer = setTimeout(() => {
+      if (playingNow.current && !document.hidden && currentPosition.current === position) step(1, 'play');
+    }, hasImage ? PLAY_MS : PLAY_EMPTY_MS);
     return () => clearTimeout(timer);
-  }, [playing, ready, hasImage, step]);
+  }, [playing, ready, hasImage, position, step]);
 
   useEffect(() => {
-    // Nobody is watching, so nothing should be spent.
-    const onHide = () => { if (document.hidden) setPlaying(false); };
+    const onHide = () => {
+      if (!document.hidden) return;
+      setPlayback(false);
+      const current = currentPosition.current;
+      if (current.autoOpen) move({ ...current, autoOpen: null });
+    };
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
-  }, []);
+  }, [move, setPlayback]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -160,10 +198,10 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
       {error && <ErrorNote>{error}</ErrorNote>}
       {credits > 0 ? (
         <>
-          <Button disabled={opening} onClick={() => void open(stretch)}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
+          <Button disabled={opening} onClick={() => void open(stretch, position)}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
           <label className="flex items-start justify-center gap-2 text-left text-sm">
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
-              checked={keepOpening} onChange={(e) => setKeepOpening(e.target.checked)} />
+              checked={keepOpening} onChange={(e) => setConsent(e.target.checked)} />
             Use 1 credit for each new km as I step or play
           </label>
         </>
@@ -181,14 +219,14 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="h-[45vh] min-h-72 overflow-hidden rounded-lg border lg:h-[55vh]">
-          <StopImage imagery={imagery} heading={stop[2]} gate={gate} onRetry={retry} />
+          <StopImage imagery={imagery} heading={stop[2]} gate={gate} shown={shown} onShown={setShown} onRetry={retryImage} />
         </div>
         <div className="space-y-4 lg:col-span-2">
           <Slider aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
             value={[index]} max={stops.length - 1} step={1} onValueChange={([i]) => jumpTo(i)} />
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" size="icon" aria-label="Previous stop" disabled={index === 0} onClick={() => step(-1)}><ChevronLeft /></Button>
-            <Button size="icon" aria-label={playing ? 'Pause' : 'Play'} disabled={index === stops.length - 1} onClick={() => setPlaying(!playing)}>
+            <Button size="icon" aria-label={playing ? 'Pause' : 'Play'} disabled={index === stops.length - 1} onClick={() => setPlayback(!playingNow.current)}>
               {playing ? <Pause /> : <Play />}
             </Button>
             <Button variant="outline" size="icon" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight /></Button>
@@ -204,7 +242,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
           {keepOpening && (
             <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
               Using 1 credit for each new km as you step or play.
-              <button type="button" className="min-h-10 text-primary underline underline-offset-4" onClick={() => setKeepOpening(false)}>Ask me each time</button>
+              <button type="button" className="min-h-10 text-primary underline underline-offset-4" onClick={() => setConsent(false)}>Ask me each time</button>
             </p>
           )}
         </div>

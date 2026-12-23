@@ -47,9 +47,8 @@
     line-height: 0.9;
     padding-bottom: 0.12em;
     opacity: 0.94;
-    -webkit-text-stroke: 0.025em theme('colors.ink.DEFAULT');
-    paint-order: stroke fill;
-    text-shadow: 0 0.04em 0.08em theme('colors.ink.DEFAULT');
+    /* Keeps the words readable on wet or sunlit road without making them look raised. */
+    text-shadow: 0 0 0.12em rgb(31 33 36 / 0.55);
     transform: rotateX(56deg) scaleY(2.2);
     transform-origin: 50% 100%;
   }

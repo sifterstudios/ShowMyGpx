@@ -22,8 +22,6 @@ export default defineConfig({
       VITE_SUPABASE_ANON_KEY: local.ANON_KEY,
       VITE_GOOGLE_MAPS_KEY: 'mocked',
       VITE_MAPILLARY_TOKEN: 'mocked',
-      VITE_OPERATOR: 'Example Operator',
-      VITE_SUPPORT_EMAIL: 'support@example.com',
     },
   },
 });

@@ -1,6 +1,7 @@
 export const SITE_NAME = 'Show My GPX';
-export const OPERATOR: string = import.meta.env.VITE_OPERATOR || 'the operator of this site';
-export const SUPPORT_EMAIL: string = import.meta.env.VITE_SUPPORT_EMAIL || 'support@example.com';
+/** Shown in the terms and privacy pages as the seller. */
+export const OPERATOR = 'Tormod Liseth';
+export const SUPPORT_EMAIL = 'tormod@sifterstudios.no';
 export const GOOGLE_MAPS_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_KEY || '';
 /** Without a token, places Google hasn't photographed stay empty. */
 export const MAPILLARY_TOKEN: string = import.meta.env.VITE_MAPILLARY_TOKEN || '';

@@ -290,7 +290,7 @@ test('S5 deleting the account signs out for good', async ({ page }) => {
 
 test('S5 terms, privacy and private links', async ({ page }) => {
   await page.goto('/terms');
-  await expect(page.getByText('Example Operator')).toBeVisible();
+  await expect(page.getByText('is run by Tormod Liseth')).toBeVisible();
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'Your rights' })).toBeVisible();
   await page.goto('/routes/00000000-0000-0000-0000-000000000000');

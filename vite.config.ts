@@ -6,8 +6,6 @@ const REQUIRED = [
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_ANON_KEY',
   'VITE_GOOGLE_MAPS_KEY',
-  'VITE_OPERATOR',
-  'VITE_SUPPORT_EMAIL',
 ]
 
 export default defineConfig(({ command, mode }) => {

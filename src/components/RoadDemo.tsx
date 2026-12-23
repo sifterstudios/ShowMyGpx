@@ -22,7 +22,7 @@ export function RoadDemo() {
       <div className="paint-box relative h-[36svh] min-h-56 overflow-hidden bg-tar min-[376px]:h-[41svh] min-[376px]:min-h-72 sm:h-[min(62svh,calc(100svh-17rem))]">
         {DEMO_STOPS.map((_, n) => n <= loaded && (
           <img key={n} src={frame(n, 1800)} srcSet={`${frame(n, 900)} 900w, ${frame(n, 1800)} 1800w`} sizes="100vw" alt="" fetchPriority={n === 0 ? 'high' : 'low'}
-            className={`absolute inset-0 h-full w-full object-cover object-[50%_90%] sm:object-[50%_80%] transition-opacity duration-300 ${n === at ? 'opacity-100' : 'opacity-0'}`} />
+            className={`absolute inset-0 h-full w-full object-cover object-[50%_90%] xl:object-[50%_80%] transition-opacity duration-300 ${n === at ? 'opacity-100' : 'opacity-0'}`} />
         ))}
         {/* The headline stays the page's heading after the first step, out of sight. */}
         {at === 0 ? <Painted as="h1" lines={DEMO_STOPS[0].words} /> : (
@@ -33,7 +33,7 @@ export function RoadDemo() {
         )}
         <svg viewBox="0 0 300 150" className="absolute left-4 top-4 w-28 rounded bg-white p-1 sm:left-8 sm:top-6 sm:w-56 sm:p-2" role="img" aria-label="Your place on the route">
           <path d={DEMO_OUTLINE} fill="none" stroke="#33363a" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
-          <circle cx={x} cy={y} r="9" fill="#fff" stroke="#33363a" strokeWidth="5" />
+          <circle cx={x} cy={y} r="11" fill="#ffc81e" stroke="#33363a" strokeWidth="5" />
         </svg>
       </div>
       <div className="on-tar bg-tar px-4 pb-2.5 pt-3 text-white sm:px-8">

@@ -14,7 +14,7 @@ Mode: Operate. Job: look at chosen places on one's own route, knowing the price 
 THESIS: The picture and the route lead. Everything else is one bar.
 OWN-WORLD: The tarmac bar and its dashes, white and yellow; no paint on imagery.
 STORY: Where am I, what is here, what does it cost, onwards.
-FIRST VIEWPORT: Picture about three quarters wide and the map beside it, edge to edge. Below, the bar: step, play, dashes with a position pin, distance, step length. On phones: picture, bar, map.
+FIRST VIEWPORT: Picture about three quarters wide and the map beside it, edge to edge. Below, the bar: step, play, dashes with a position pin, distance, step length. On phones: picture, bar, map, under two rows: the site header, then the route's name with its count and credits. The second row is a deliberate exception, because name and credits don't fit beside the navigation.
 FORM: Inherits the landing page's world. seed:7e31355efdd4c45c
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 

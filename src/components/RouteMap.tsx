@@ -35,7 +35,7 @@ export function RouteMap({ stops, currentIndex, opened, onPick }: Props) {
   };
 
   return (
-    <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full">
+    <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full" keyboard={false}>
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
       {/* Same marks as the dashes: tarmac is the route, and an open part is wider with a yellow middle. */}
       <Polyline positions={line} pathOptions={{ color: '#fff', weight: 11 }} />
@@ -44,8 +44,8 @@ export function RouteMap({ stops, currentIndex, opened, onPick }: Props) {
       <Polyline positions={opened.map(([from, to]) => line.slice(from, to + 1))} pathOptions={{ color: '#ffc81e', weight: 6, lineCap: 'butt' }} />
       {/* Wide invisible line, so a finger can hit the route. */}
       <Polyline positions={line} pathOptions={{ opacity: 0, weight: 30 }} eventHandlers={{ click: pick }} />
-      <CircleMarker center={current} radius={10} interactive={false}
-        pathOptions={{ color: '#33363a', weight: 5, fillColor: '#fff', fillOpacity: 1 }} />
+      <CircleMarker center={current} radius={11} interactive={false}
+        pathOptions={{ color: '#33363a', weight: 5, fillColor: '#ffc81e', fillOpacity: 1 }} />
       <KeepInView stop={current} />
       <FollowSize />
     </MapContainer>

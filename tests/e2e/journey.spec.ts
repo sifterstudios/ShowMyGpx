@@ -66,11 +66,11 @@ test('S1–S3 narrow layouts keep navigation, imagery credits and the keyboard p
   await open.focus();
   await page.keyboard.press('Enter');
   const slider = page.getByRole('slider', { name: 'Position on the route' });
-  await expect(slider).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Next stop' })).toBeFocused();
   await expect(page.getByText('Simulated Street View at 60.0000')).toBeVisible();
-  await page.getByRole('region', { name: 'Route map' }).locator('.leaflet-container').focus();
+  // The arrow keys still take a whole step of 50 m, which is two stops.
   await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveAttribute('aria-valuenow', '0');
+  await expect(slider).toHaveAttribute('aria-valuenow', '2');
 
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.evaluate(() => window.scrollTo(0, 0));

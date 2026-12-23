@@ -76,7 +76,10 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   const stop = stops[index];
   const { imagery, retry } = useImagery(stop);
   const [shown, setShown] = useState<GoogleImagery | null>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const sliderThumb = useRef<HTMLSpanElement>(null);
+  /** For a pressed button that is about to disappear. On "Next stop" the arrow keys still step, so agreed spending carries on. */
+  const keepFocus = () => (nextButton.current?.disabled ? sliderThumb : nextButton).current?.focus();
 
   const [credits, setCredits] = useState(startCredits);
   const [opened, setOpened] = useState(() => new Set(route.opened));
@@ -169,7 +172,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
     const onKey = (e: KeyboardEvent) => {
       // The slider, the spacing menu and Google's viewer have their own arrow keys.
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if ((e.target as Element).closest?.('select, input, [role=slider], [data-testid=panorama], .leaflet-container')) return;
+      if ((e.target as Element).closest?.('select, input, [role=slider], [data-testid=panorama]')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         step(e.key === 'ArrowRight' ? 1 : -1);
@@ -199,7 +202,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
             const button = e.currentTarget;
             const keyboard = e.detail === 0;
             void open(stretch, position, () => {
-              if (keyboard && currentPosition.current === position && document.activeElement === button) sliderThumb.current?.focus();
+              if (keyboard && currentPosition.current === position && document.activeElement === button) keepFocus();
             });
           }}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
           <label className="mx-auto mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-left text-base">
@@ -219,7 +222,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
           <ChevronLeft className="h-5 w-5" strokeWidth={3} aria-hidden /><span className="sr-only pt-0.5 sm:not-sr-only">All routes</span>
         </Link>
         <div className="min-w-0 flex-1 items-baseline gap-x-5 xl:flex">
-          <h1 title={route.name} className="line-clamp-2 break-words lg:line-clamp-1 text-xl font-black leading-tight tracking-tight">{route.name}</h1>
+          <h1 title={route.name} className="line-clamp-2 break-words lg:line-clamp-1 xl:line-clamp-2 xl:text-lg xl:leading-tight text-xl font-black leading-tight tracking-tight">{route.name}</h1>
           <p className="shrink-0 text-base text-ink-soft" aria-live="polite">{opened.size} of {count} km opened. {countCredits(credits)} left.</p>
         </div>
       </div>
@@ -227,7 +230,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27%)] lg:grid-rows-[minmax(0,1fr)_auto]">
         <div className="h-[46svh] min-h-80 lg:h-auto lg:min-h-0">
           <StopImage imagery={imagery} heading={stop[2]} gate={gate} shown={shown} onShown={setShown} onRetry={(e) => {
-            if (e.detail === 0) sliderThumb.current?.focus();
+            if (e.detail === 0) keepFocus();
             retryImage();
           }} />
         </div>
@@ -244,7 +247,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
               <Button size="icon" className="w-14 sm:w-16" aria-label={playing ? 'Pause' : 'Play'} disabled={index === stops.length - 1} onClick={() => setPlayback(!playingNow.current)}>
                 {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
               </Button>
-              <Button variant="onTar" size="icon" className="w-11 sm:w-12" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight strokeWidth={3} /></Button>
+              <Button ref={nextButton} variant="onTar" size="icon" className="w-11 sm:w-12" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight strokeWidth={3} /></Button>
             </div>
             <div className="order-3 flex min-w-0 flex-wrap items-center justify-end gap-2 lg:contents">
               <p className="order-3 break-words text-right font-extrabold leading-tight tabular-nums lg:min-w-24">
@@ -263,7 +266,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
             <p className="mt-2 flex flex-wrap items-center gap-x-4 text-base">
               Using 1 credit for each new km as you step or play.
               <button type="button" className="min-h-11 font-bold text-line underline underline-offset-4" onClick={(e) => {
-                if (e.detail === 0) sliderThumb.current?.focus();
+                if (e.detail === 0) keepFocus();
                 setConsent(false);
               }}>Ask me each time</button>
             </p>

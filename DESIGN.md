@@ -221,7 +221,7 @@ The signature element.
 - **Not open:** a 2px white outline at 60% opacity, with no fill.
 - **Size:** 12px high in the viewer and 20px in the picker. In the viewer, width follows the distance. The last dash can be longer because leftover metres are free.
 - **Above 60 km:** one continuous outlined bar, with yellow stretches where kilometres are open.
-- **On the map:** the route is a tarmac line with a white edge. Open kilometres are wider, with a yellow middle. Your place is a white dot with a tarmac ring, here and in the landing demonstration.
+- **On the map:** the route is a tarmac line with a white edge. Open kilometres are wider, with a yellow middle. Your place is a yellow dot with a tarmac ring, here and in the landing demonstration.
 - **On the landing demonstration:** nothing is bought there. Yellow means travelled, and the current dash is taller (24px).
 
 **The One Dash Rule.** One dash = one kilometre = one credit. Solid yellow is open, and an outline is not. Above 60 km, use one continuous bar.

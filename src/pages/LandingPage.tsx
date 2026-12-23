@@ -14,7 +14,7 @@ export function LandingPage() {
       <RoadDemo />
       <section className={`${inner} flex flex-wrap items-center justify-between gap-x-12 gap-y-3 pb-16 pt-5 sm:gap-y-6 sm:pb-24 sm:pt-7`}>
         <p className="max-w-[36em] flex-1 basis-80 text-lg leading-snug sm:text-2xl">
-          Upload your GPX and see the road facing the way you'll travel. You start with {FREE_CREDITS} free credits, enough for a marathon.
+          Upload your GPX and I'll put you on the road, facing the way you'll travel. You start with {FREE_CREDITS} free credits, enough for a marathon.
         </p>
         <Button asChild size="lg" className="w-full sm:w-auto"><Link to="/sign-up">Try it free</Link></Button>
       </section>

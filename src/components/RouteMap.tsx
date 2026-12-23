@@ -1,0 +1,50 @@
+import { useEffect, useMemo } from 'react';
+import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet';
+import type { LatLngTuple } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { TILE_ATTRIBUTION, TILE_URL } from '../lib/config';
+import { distance } from '../lib/geo';
+import type { Stop } from '../lib/gpx';
+
+interface Props {
+  stops: Stop[];
+  current: Stop;
+  /** Index of the last stop that can be visited; the rest is drawn faded. */
+  openUntil: number;
+  onPick: (index: number) => void;
+}
+
+export function RouteMap({ stops, current, openUntil, onPick }: Props) {
+  const line = useMemo(() => stops.map(([lat, lon]): LatLngTuple => [lat, lon]), [stops]);
+  const pick = ({ latlng }: { latlng: { lat: number; lng: number } }) => {
+    const point = { lat: latlng.lat, lon: latlng.lng };
+    let best = 0;
+    let bestDistance = Infinity;
+    stops.forEach(([lat, lon], i) => {
+      const d = distance({ lat, lon }, point);
+      if (d < bestDistance) [best, bestDistance] = [i, d];
+    });
+    onPick(best);
+  };
+
+  return (
+    <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full" keyboard={false}>
+      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+      <Polyline positions={line} pathOptions={{ color: '#64748b', weight: 4 }} />
+      <Polyline positions={line.slice(0, openUntil + 1)} pathOptions={{ color: '#2563eb', weight: 5 }} />
+      {/* Wide invisible line, so a finger can hit the route. */}
+      <Polyline positions={line} pathOptions={{ opacity: 0, weight: 30 }} eventHandlers={{ click: pick }} />
+      <CircleMarker center={[current[0], current[1]]} radius={9} interactive={false}
+        pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }} />
+      <KeepInView stop={current} />
+    </MapContainer>
+  );
+}
+
+function KeepInView({ stop: [lat, lon] }: { stop: Stop }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map.getBounds().pad(-0.1).contains([lat, lon])) map.panTo([lat, lon]);
+  }, [map, lat, lon]);
+  return null;
+}

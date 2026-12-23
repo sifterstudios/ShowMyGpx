@@ -3,19 +3,26 @@ import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-l
 import type { LatLngTuple } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { TILE_ATTRIBUTION, TILE_URL } from '../lib/config';
-import { distance } from '../lib/geo';
+import { distance, wrapLongitude } from '../lib/geo';
 import type { Stop } from '../lib/gpx';
 
 interface Props {
   stops: Stop[];
-  current: Stop;
+  currentIndex: number;
   /** Index of the last stop that can be visited; the rest is drawn faded. */
   openUntil: number;
   onPick: (index: number) => void;
 }
 
-export function RouteMap({ stops, current, openUntil, onPick }: Props) {
-  const line = useMemo(() => stops.map(([lat, lon]): LatLngTuple => [lat, lon]), [stops]);
+export function RouteMap({ stops, currentIndex, openUntil, onPick }: Props) {
+  const line = useMemo(() => {
+    let previous = stops[0][1];
+    return stops.map(([lat, lon]): LatLngTuple => {
+      previous += wrapLongitude(lon - previous);
+      return [lat, previous];
+    });
+  }, [stops]);
+  const current = line[currentIndex];
   const pick = ({ latlng }: { latlng: { lat: number; lng: number } }) => {
     const point = { lat: latlng.lat, lon: latlng.lng };
     let best = 0;
@@ -34,14 +41,14 @@ export function RouteMap({ stops, current, openUntil, onPick }: Props) {
       <Polyline positions={line.slice(0, openUntil + 1)} pathOptions={{ color: '#2563eb', weight: 5 }} />
       {/* Wide invisible line, so a finger can hit the route. */}
       <Polyline positions={line} pathOptions={{ opacity: 0, weight: 30 }} eventHandlers={{ click: pick }} />
-      <CircleMarker center={[current[0], current[1]]} radius={9} interactive={false}
+      <CircleMarker center={current} radius={9} interactive={false}
         pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }} />
       <KeepInView stop={current} />
     </MapContainer>
   );
 }
 
-function KeepInView({ stop: [lat, lon] }: { stop: Stop }) {
+function KeepInView({ stop: [lat, lon] }: { stop: LatLngTuple }) {
   const map = useMap();
   useEffect(() => {
     if (!map.getBounds().pad(-0.1).contains([lat, lon])) map.panTo([lat, lon]);

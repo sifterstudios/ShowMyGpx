@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { gpxFile, local, mailedLink, mockMaps, newEmail, PASSWORD, signedIn, signIn, upload } from '../support/browser.ts';
-import { paidSession, sendEvent } from '../support/stripe.ts';
+import { paidSession, refundedCharge, sendEvent } from '../support/stripe.ts';
 
 // Story ids refer to docs/stories.md.
 test.beforeEach(async ({ page }) => {
@@ -52,6 +52,7 @@ test('S2 S3 preview, gap in coverage, end of preview, unlock, whole route', asyn
   await upload(page);
   await expect(page.getByRole('heading', { name: 'Fjord half marathon' })).toBeVisible();
   await expect(page.getByText('Simulated Street View at 60.0000')).toBeVisible();
+  await expect(page.getByTestId('panorama')).toHaveAttribute('data-click-to-go', 'false');
   await noSidewaysScroll(page);
 
   const next = page.getByRole('button', { name: 'Next stop' });
@@ -124,6 +125,26 @@ test('S4 buying credits: slow confirmation, then credits', async ({ page }) => {
   await expect(page.getByText('6 route credits left')).toBeVisible();
 });
 
+test('S4 changing Checkout sessions clears old results and reports a refund', async ({ page }) => {
+  const { id } = await signedIn(page);
+  const first = paidSession(id, 'five', 1499);
+  const second = paidSession(id, 'single', 499);
+  await sendEvent(local.API_URL, 'checkout.session.completed', first);
+  await page.goto(`/success?session_id=${first.id}`);
+  await expect(page.getByText('5 route credits were added', { exact: false })).toBeVisible();
+
+  await page.evaluate((url) => {
+    history.pushState(null, '', url);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/success?session_id=${second.id}`);
+  await expect(page.getByText('Confirming your payment')).toBeVisible();
+  await expect(page.getByText('5 route credits were added', { exact: false })).toHaveCount(0);
+
+  await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(second));
+  await sendEvent(local.API_URL, 'checkout.session.completed', second);
+  await expect(page.getByRole('heading', { name: 'This payment was refunded' })).toBeVisible();
+});
+
 test('S4 a checkout that cannot start says so', async ({ page }) => {
   await signedIn(page);
   await page.route('**/functions/v1/create-checkout', (r) => r.fulfill({ status: 500, json: { error: 'server_error' } }));
@@ -136,6 +157,7 @@ test('S4 a checkout that cannot start says so', async ({ page }) => {
 test('S5 deleting the account signs out for good', async ({ page }) => {
   const { email } = await signedIn(page);
   await page.goto('/account');
+  await page.route('**/auth/v1/logout?**', (route) => route.abort());
   page.once('dialog', (d) => { expect(d.message()).toContain('lose 1 unused credit'); void d.accept(); });
   await page.getByRole('button', { name: 'Delete account' }).click();
   await expect(page.getByRole('link', { name: 'Try your first route' })).toBeVisible();

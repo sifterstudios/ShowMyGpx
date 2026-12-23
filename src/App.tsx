@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { Layout } from './components/Layout';
@@ -53,7 +53,7 @@ export default function App() {
 function Home() {
   const session = useSession();
   if (session === undefined) return <Loading />;
-  return session ? <RoutesPage /> : <LandingPage />;
+  return session ? <RoutesPage key={session.user.id} /> : <LandingPage />;
 }
 
 function SignedIn({ children }: { children: ReactNode }) {
@@ -61,5 +61,5 @@ function SignedIn({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   if (session === undefined) return <Loading />;
   if (!session) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
-  return children;
+  return <Fragment key={session.user.id}>{children}</Fragment>;
 }

@@ -30,7 +30,9 @@ export function serveForUser(
       const token = req.headers.get('Authorization')?.replace(/^Bearer /, '');
       const { data } = token ? await admin().auth.getUser(token) : { data: { user: null } };
       if (!data.user) return reply(401, { error: 'not_signed_in' });
-      return reply(200, await handle(data.user, await req.json().catch(() => ({}))));
+      const body: unknown = await req.json().catch(() => null);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequest('invalid_body');
+      return reply(200, await handle(data.user, body as Record<string, unknown>));
     } catch (error) {
       if (error instanceof BadRequest) return reply(400, { error: error.message });
       console.error(error);

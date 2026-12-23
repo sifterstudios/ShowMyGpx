@@ -17,6 +17,7 @@ drop type if exists public.stripe_order_status;
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   route_credits integer not null default 0 check (route_credits >= 0),
+  welcome_credit_available boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -31,6 +32,13 @@ create table public.routes (
     jsonb_typeof(stops) = 'array'
     and jsonb_array_length(stops) between 2 and 5001
     and pg_column_size(stops) < 1000000
+    and not (stops @? 'strict $[*] ? (
+      @.type() != "array" || @.size() != 4 ||
+      @[0].type() != "number" || @[0] < -90 || @[0] > 90 ||
+      @[1].type() != "number" || @[1] < -180 || @[1] > 180 ||
+      @[2].type() != "number" || @[2] < 0 || @[2] > 360 ||
+      @[3].type() != "number" || @[3] < 0 || @[3] > 2147483647
+    )')
   ),
   distance_m integer not null check (distance_m > 0),
   unlocked_at timestamptz,
@@ -46,12 +54,22 @@ create table public.orders (
   stripe_payment_intent text not null unique,
   pack text not null,
   credits integer not null check (credits > 0),
+  unspent_credits integer not null default 0 check (unspent_credits between 0 and credits),
+  credited_at timestamptz,
   amount_total integer not null check (amount_total >= 0),
   currency text not null,
   status text not null default 'paid' check (status in ('paid', 'refunded')),
   created_at timestamptz not null default now()
 );
 create index orders_user_id on public.orders (user_id, created_at desc);
+create index orders_spendable on public.orders (user_id, credited_at, id) where unspent_credits > 0;
+
+-- Stripe may deliver a refund before the corresponding Checkout event.
+create table public.pending_refunds (
+  stripe_payment_intent text primary key
+);
+alter table public.pending_refunds enable row level security;
+revoke all on public.pending_refunds from public, anon, authenticated;
 
 create table public.credit_ledger (
   id bigint generated always as identity primary key,
@@ -72,7 +90,7 @@ alter table public.routes enable row level security;
 alter table public.orders enable row level security;
 alter table public.credit_ledger enable row level security;
 
-revoke all on public.profiles, public.routes, public.orders, public.credit_ledger from anon, authenticated;
+revoke all on public.profiles, public.routes, public.orders, public.credit_ledger from public, anon, authenticated;
 
 grant select on public.profiles, public.orders, public.credit_ledger to authenticated;
 grant select, delete on public.routes to authenticated;
@@ -97,14 +115,14 @@ create policy "read own ledger" on public.credit_ledger for select to authentica
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profiles (id, route_credits) values (new.id, 1);
+  insert into public.profiles (id, route_credits, welcome_credit_available) values (new.id, 1, true);
   insert into public.credit_ledger (user_id, delta, reason) values (new.id, 1, 'welcome');
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
-insert into public.profiles (id, route_credits) select id, 1 from auth.users;
+insert into public.profiles (id, route_credits, welcome_credit_available) select id, 1, true from auth.users;
 insert into public.credit_ledger (user_id, delta, reason) select id, 1, 'welcome' from auth.users;
 
 -- Keeps one account from filling the database with unpaid routes.
@@ -126,10 +144,13 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_user uuid := auth.uid();
   v_credits integer;
+  v_welcome boolean;
+  v_order uuid;
   v_unlocked timestamptz;
 begin
   -- The profile lock makes simultaneous unlocks take turns.
-  select route_credits into v_credits from public.profiles where id = v_user for update;
+  select route_credits, welcome_credit_available into v_credits, v_welcome
+    from public.profiles where id = v_user for update;
   if not found then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
 
   select unlocked_at into v_unlocked from public.routes
@@ -138,9 +159,17 @@ begin
   if v_unlocked is not null then return v_unlocked; end if;
   if v_credits < 1 then raise exception 'no_credits' using errcode = 'P0001'; end if;
 
-  update public.profiles set route_credits = route_credits - 1 where id = v_user;
+  -- Use the free credit first, then the oldest pack with credits remaining.
+  if not v_welcome then
+    select id into strict v_order from public.orders
+      where user_id = v_user and unspent_credits > 0
+      order by credited_at, id limit 1;
+    update public.orders set unspent_credits = unspent_credits - 1 where id = v_order;
+  end if;
+  update public.profiles set route_credits = route_credits - 1, welcome_credit_available = false where id = v_user;
   update public.routes set unlocked_at = now() where id = p_route_id returning unlocked_at into v_unlocked;
-  insert into public.credit_ledger (user_id, delta, reason, route_id) values (v_user, -1, 'unlock', p_route_id);
+  insert into public.credit_ledger (user_id, delta, reason, route_id, order_id)
+    values (v_user, -1, 'unlock', p_route_id, v_order);
   return v_unlocked;
 end $$;
 
@@ -153,18 +182,34 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_order uuid;
   v_user uuid;
+  v_refunded boolean;
+  v_credited_at timestamptz;
 begin
+  -- Serialize these two webhook operations even when there is no order row yet.
+  perform pg_advisory_xact_lock(hashtextextended(p_payment_intent, 0));
+
   -- Null when the account was deleted between paying and this call. The order is
   -- still recorded, so it can be found and refunded.
   select id into v_user from public.profiles where id = p_user_id for update;
 
-  insert into public.orders (user_id, stripe_session_id, stripe_payment_intent, pack, credits, amount_total, currency)
-    values (v_user, p_session_id, p_payment_intent, p_pack, p_credits, p_amount_total, p_currency)
+  delete from public.pending_refunds where stripe_payment_intent = p_payment_intent;
+  v_refunded := found;
+  if v_user is not null and not v_refunded then v_credited_at := clock_timestamp(); end if;
+
+  insert into public.orders (
+    user_id, stripe_session_id, stripe_payment_intent, pack, credits, amount_total, currency,
+    status, unspent_credits, credited_at
+  ) values (
+    v_user, p_session_id, p_payment_intent, p_pack, p_credits, p_amount_total, p_currency,
+    case when v_refunded then 'refunded' else 'paid' end,
+    case when v_credited_at is not null then p_credits else 0 end,
+    v_credited_at
+  )
     on conflict (stripe_session_id) do nothing
     returning id into v_order;
   if v_order is null then return false; end if;
 
-  if v_user is not null then
+  if v_credited_at is not null then
     update public.profiles set route_credits = route_credits + p_credits where id = v_user;
     insert into public.credit_ledger (user_id, delta, reason, order_id) values (v_user, p_credits, 'purchase', v_order);
   end if;
@@ -177,20 +222,24 @@ create function public.refund_order(p_payment_intent text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   v_order public.orders;
-  v_take integer;
 begin
-  select * into v_order from public.orders where stripe_payment_intent = p_payment_intent for update;
-  -- The refund can arrive before the purchase. Failing makes Stripe send it again.
-  if not found then raise exception 'order_not_found' using errcode = 'P0001'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_payment_intent, 0));
+  select * into v_order from public.orders where stripe_payment_intent = p_payment_intent;
+  if not found then
+    insert into public.pending_refunds values (p_payment_intent) on conflict do nothing;
+    return found;
+  end if;
   if v_order.status = 'refunded' then return false; end if;
 
-  update public.orders set status = 'refunded' where id = v_order.id;
-  select least(route_credits, v_order.credits) into v_take
-    from public.profiles where id = v_order.user_id for update;
-  if v_take > 0 then
-    update public.profiles set route_credits = route_credits - v_take where id = v_order.user_id;
+  -- Unlocks, payments and account deletion also lock the profile before
+  -- changing an order. Reread the pack after waiting for an unlock.
+  perform 1 from public.profiles where id = v_order.user_id for update;
+  select * into v_order from public.orders where id = v_order.id;
+  update public.orders set status = 'refunded', unspent_credits = 0 where id = v_order.id;
+  if v_order.user_id is not null and v_order.unspent_credits > 0 then
+    update public.profiles set route_credits = route_credits - v_order.unspent_credits where id = v_order.user_id;
     insert into public.credit_ledger (user_id, delta, reason, order_id)
-      values (v_order.user_id, -v_take, 'refund', v_order.id);
+      values (v_order.user_id, -v_order.unspent_credits, 'refund', v_order.id);
   end if;
   return true;
 end $$;

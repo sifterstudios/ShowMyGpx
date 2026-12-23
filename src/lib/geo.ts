@@ -22,6 +22,12 @@ export function bearing(a: Point, b: Point): number {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
+/** Normalizes a longitude or longitude difference to the nearest world copy. */
+export function wrapLongitude(degrees: number): number {
+  if (degrees >= -180 && degrees <= 180) return degrees;
+  return ((degrees + 180) % 360 + 360) % 360 - 180;
+}
+
 export function formatDistance(metres: number): string {
   return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
 }

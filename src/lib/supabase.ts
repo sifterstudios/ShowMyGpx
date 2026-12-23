@@ -2,7 +2,22 @@ import { createClient, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ParsedRoute, Stop } from './gpx';
 import { fingerprint } from './gpx';
 
-export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+const url = import.meta.env.VITE_SUPABASE_URL;
+// Keep the SDK's existing key so upgrades keep sessions already on this device.
+const authStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+export const supabase = createClient(url, import.meta.env.VITE_SUPABASE_ANON_KEY, { auth: { storageKey: authStorageKey } });
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (error) {
+    // A failed logout request leaves the SDK's persisted session intact.
+    window.localStorage.removeItem(authStorageKey);
+    window.localStorage.removeItem(`${authStorageKey}-code-verifier`);
+    window.localStorage.removeItem(`${authStorageKey}-user`);
+  }
+  // Clear the in-memory session and account data.
+  window.location.assign('/');
+}
 
 export interface RouteSummary {
   id: string;

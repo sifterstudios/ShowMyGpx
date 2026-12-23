@@ -68,6 +68,7 @@ describe('access', () => {
     const p = await person();
     expect((await p.db.from('routes').insert({ ...route(), stops: [] })).error?.code).toBe('23514');
     expect((await p.db.from('routes').insert({ ...route(), stops: { a: 1 } })).error).toBeTruthy();
+    expect((await p.db.from('routes').insert({ ...route(), stops: [[60, 10, 0, 0], null] })).error?.code).toBe('23514');
     const results = await Promise.all(Array.from({ length: 24 }, () => p.db.from('routes').insert(route())));
     expect(results.filter((r) => !r.error)).toHaveLength(20);
     expect(results.find((r) => r.error)?.error?.message).toBe('too_many_locked_routes');
@@ -127,15 +128,29 @@ describe('Stripe webhook', () => {
   it('takes back unused credits once on a full refund, never below zero', async () => {
     const p = await person();
     const session = buy(p);
-    expect((await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(session))).status).toBe(500); // before the purchase
     await sendEvent(local.API_URL, paid, session);
+    const second = buy(p);
+    await sendEvent(local.API_URL, paid, second);
     for (const id of [await addRoute(p), await addRoute(p)]) await p.db.rpc('unlock_route', { p_route_id: id });
     await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(session, false)); // partial
-    expect(await credits(p)).toBe(4);
+    expect(await credits(p)).toBe(9);
     await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(session));
     await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(session));
-    expect([await credits(p), await ledger(p)]).toEqual([0, 0]);
-    expect((await p.db.from('orders').select('status')).data).toEqual([{ status: 'refunded' }]);
+    expect([await credits(p), await ledger(p)]).toEqual([5, 5]);
+    expect((await p.db.from('orders').select('status, unspent_credits').eq('stripe_session_id', session.id)).data)
+      .toEqual([{ status: 'refunded', unspent_credits: 0 }]);
+  });
+
+  it('records a refund delivered first without ever granting credits for its payment', async () => {
+    const p = await person();
+    const session = buy(p);
+    const refund = () => sendEvent(local.API_URL, 'charge.refunded', refundedCharge(session));
+    expect((await refund()).status).toBe(200);
+    const replies = await Promise.all([sendEvent(local.API_URL, paid, session), refund(), sendEvent(local.API_URL, paid, session)]);
+    expect(replies.map((reply) => reply.status)).toEqual([200, 200, 200]);
+    expect([await credits(p), await ledger(p)]).toEqual([1, 1]);
+    expect((await p.db.from('orders').select('status, credited_at')).data)
+      .toEqual([{ status: 'refunded', credited_at: null }]);
   });
 
   it('ignores refunds of other products', async () => {
@@ -172,8 +187,11 @@ describe('functions the site calls', () => {
     }
     const late = buy(p);
     expect((await sendEvent(local.API_URL, paid, late)).status).toBe(200);
-    const kept = await admin.from('orders').select('user_id').in('stripe_session_id', [session.id, late.id]);
-    expect(kept.data).toEqual([{ user_id: null }, { user_id: null }]);
+    const kept = await admin.from('orders').select('stripe_session_id, user_id, credited_at').in('stripe_session_id', [session.id, late.id]);
+    expect(kept.data).toEqual(expect.arrayContaining([
+      { stripe_session_id: session.id, user_id: null, credited_at: expect.any(String) },
+      { stripe_session_id: late.id, user_id: null, credited_at: null },
+    ]));
     expect((await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(late))).status).toBe(200);
   });
 });

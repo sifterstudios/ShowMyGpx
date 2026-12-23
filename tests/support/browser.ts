@@ -14,28 +14,52 @@ function fakeGoogle() {
   w.moves = [];
   class StreetViewPanorama {
     box: HTMLElement;
-    constructor(box: HTMLElement, options: { pano: string; pov: { heading: number } }) {
+    pano = '';
+    status = 'OK';
+    listeners = new Set<() => void>();
+    constructor(box: HTMLElement, options: { clickToGo: boolean }) {
       w.made++;
       this.box = box;
-      this.setPano(options.pano);
-      this.setPov(options.pov);
+      this.box.dataset.clickToGo = String(options.clickToGo);
+    }
+    getPano() { return this.pano; }
+    getStatus() { return this.status; }
+    setVisible(visible: boolean) { this.box.style.visibility = visible ? 'visible' : 'hidden'; }
+    addListener(_event: string, listener: () => void) {
+      this.listeners.add(listener);
+      return { remove: () => this.listeners.delete(listener) };
     }
     setPano(pano: string) {
-      w.moves.push(pano);
-      this.box.style.cssText += ';display:grid;place-items:center;background:linear-gradient(#7aa7d9 55%,#55606b 55%);color:#fff';
-      this.box.textContent = `Simulated Street View at ${pano}`;
+      // Google reports the result of setPano through an asynchronous status event.
+      setTimeout(() => {
+        this.pano = pano;
+        w.moves.push(pano);
+        this.box.style.cssText += ';display:grid;place-items:center;background:linear-gradient(#7aa7d9 55%,#55606b 55%);color:#fff';
+        this.box.textContent = `Simulated Street View at ${pano}`;
+        for (const listener of this.listeners) listener();
+      }, 20);
     }
     setPov({ heading }: { heading: number }) { this.box.dataset.heading = String(heading); }
   }
   class StreetViewService {
-    async getPanorama({ location }: { location: { lat: number; lng: number } }) {
+    async getPanorama(
+      { location }: { location: { lat: number; lng: number } },
+      callback: (data: { location: { pano: string } } | null, status: string) => void,
+    ) {
       // A stretch without imagery, about 180 to 240 m from the start.
-      if (location.lat > 60.0016 && location.lat < 60.0021) throw Object.assign(new Error(), { code: 'ZERO_RESULTS' });
-      return { data: { location: { pano: `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` } } };
+      if (location.lat > 60.0016 && location.lat < 60.0021) {
+        callback(null, 'ZERO_RESULTS');
+        return;
+      }
+      const data = { location: { pano: `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` } };
+      callback(data, 'OK');
+      return { data };
     }
   }
+  w.google.maps.event = { trigger: () => {} };
   w.google.maps.importLibrary = async () => ({
-    StreetViewPanorama, StreetViewService, StreetViewPreference: { NEAREST: 'nearest' }, StreetViewSource: { OUTDOOR: 'outdoor' },
+    StreetViewPanorama, StreetViewService, StreetViewPreference: { NEAREST: 'nearest' },
+    StreetViewSource: { OUTDOOR: 'outdoor' }, StreetViewStatus: { OK: 'OK', ZERO_RESULTS: 'ZERO_RESULTS' },
   });
   (w.google.maps.__ib__ as () => void)();
 }

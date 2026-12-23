@@ -40,7 +40,9 @@ async function handle(event: Stripe.Event) {
       const charge = event.data.object;
       // Partial refunds are a manual gesture and leave the credits alone.
       if (charge.metadata?.app !== APP || !charge.refunded) return;
-      await rpc('refund_order', { p_payment_intent: charge.payment_intent });
+      const intent = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
+      if (!intent) throw new Error('Refunded charge is missing its payment intent');
+      await rpc('refund_order', { p_payment_intent: intent });
     }
   }
 }

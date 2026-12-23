@@ -37,8 +37,8 @@ export function TermsPage() {
         <p>Street View imagery comes from Google and doesn't cover every road or trail. The first 500 m of each route is free, so you can check before you unlock.</p>
       </Part>
       <Part title="Refunds">
-        <p>You can cancel a purchase within 14 days and get your money back if none of its credits have been used. Write to {contact}.</p>
-        <p>Unlocking a route delivers it straight away, so a used credit isn't covered by the 14 days. If something we sold you doesn't work, tell us and we will fix it or refund you. Your rights under consumer law always apply.</p>
+        <p>We refund unused packs requested within 14 days of purchase. Write to {contact}.</p>
+        <p>If you have already used credits or something we sold you doesn't work, tell us what happened. This refund policy leaves your rights under consumer law in place.</p>
       </Part>
       <Part title="Google Maps">
         <p>
@@ -65,11 +65,11 @@ export function PrivacyPage() {
       </Part>
       <Part title="What we store, and why">
         <p>To provide the service you ask for: your email address, a scrambled version of your password, your routes (name, path and length) and your credits.</p>
-        <p>A route can reveal where you live or train. Only your account can open it. We don't store the original GPX file, or its times, heart rate or other sensor data.</p>
+        <p>A route can reveal where you live or train. Other customers cannot open it. We don't store the original GPX file, or its times, heart rate or other sensor data.</p>
         <p>To meet bookkeeping law: your purchases. We never see your card number.</p>
       </Part>
       <Part title="Who else receives data">
-        <p>Supabase stores our database and sends account emails. Vercel hosts the site. Stripe handles payments.</p>
+        <p>Supabase stores our database and handles sign-in. Our email provider delivers account messages. Vercel hosts the site. Stripe handles payments.</p>
         <p>When you open a route, Google receives your IP address and the places you view, under the <a className="underline" href="https://policies.google.com/privacy">Google Privacy Policy</a>. The map provider, OpenStreetMap unless the map says otherwise, receives your IP address and the area shown.</p>
         <p>Some of these companies process data outside the EEA, under the safeguards in their agreements.</p>
       </Part>
@@ -77,7 +77,7 @@ export function PrivacyPage() {
         <p>We keep you signed in with storage in your browser. We use no advertising or analytics cookies. Google and Stripe may set their own when you open a route or pay.</p>
       </Part>
       <Part title="How long">
-        <p>Routes stay until you delete them. Deleting your account removes your login, routes and credits straight away. Purchase records are kept, without a link to your account here, for as long as bookkeeping law requires. Stripe keeps its own payment records.</p>
+        <p>Routes stay until you delete them. Deleting your account removes your login, routes and credits from the active database. Purchase records are kept without a link to your account here for as long as bookkeeping law requires. Deleted data may remain in backups until those backups expire. Stripe keeps its own payment records.</p>
       </Part>
       <Part title="Your rights">
         <p>You can ask for a copy of your data, or to have it corrected, deleted or restricted. Write to {contact}. You can also complain to your data protection authority, in Norway <a className="underline" href="https://www.datatilsynet.no">Datatilsynet</a>.</p>

@@ -1,6 +1,6 @@
 # Launch checklist
 
-The code is ready for these steps. Each needs an account owner. Do them in order.
+Complete these steps before opening the service to paying customers. Each needs an account owner.
 
 ## 1. Decide
 
@@ -17,7 +17,7 @@ The code is ready for these steps. Each needs an account owner. Do them in order
 
 ## 3. Supabase
 
-- [ ] Back up, then `npx supabase link` and `npx supabase db push`. **This drops the July 2025 prototype tables.** The project may never have recorded the older migrations; if `db push` tries to run them again, mark them as applied with `npx supabase migration repair --status applied 20250717131153 20250717181306 20250717182026`.
+- [ ] Back up, then `npx supabase link` and `npx supabase db push`. **This drops the July 2025 prototype tables.** Check `npx supabase migration list --linked` against the hosted schema before pushing. If the three older changes are already present but absent from migration history, mark only those confirmed versions as applied with `npx supabase migration repair --status applied 20250717131153 20250717181306 20250717182026`.
 - [ ] Set the function secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `SITE_URL`, then `npx supabase functions deploy`. Delete the old `stripe-checkout` function.
 - [ ] Auth: require email confirmation, minimum password length 8, set the site URL and allow `<site>/**` as redirect.
 - [ ] Auth: connect an email provider. Supabase's built-in sender is for testing and allows only a few emails an hour.
@@ -36,7 +36,7 @@ The code is ready for these steps. Each needs an account owner. Do them in order
 
 ## Running it
 
-- **Refund:** refund the full payment in Stripe. Unused credits from the pack are taken back automatically. Partial refunds don't change credits.
-- **Chargeback:** not automatic. Adjust credits by hand.
-- **Paid after deleting the account:** the order is saved with no user. Find these with `select * from orders where user_id is null and status = 'paid'` and refund any whose credits were never delivered. Orders of deleted customers appear here too.
+- **Refund:** refund the full payment in Stripe. The free credit is used first, then paid credits from the oldest pack with credits left. A full refund takes back only the credits left in that pack. Partial refunds don't change credits.
+- **Failed or canceled refund, or chargeback:** reconcile Stripe with the order and credit ledger. These events do not change credits automatically. Any correction must keep the order, credit balance and ledger consistent.
+- **Paid after deleting the account:** the order is saved with no user. Find undelivered payments with `select * from orders where user_id is null and status = 'paid' and credited_at is null` and refund them.
 - **Map tiles:** OpenStreetMap's own servers make no uptime promise. Set `VITE_TILE_URL` to a paid provider as traffic grows, and update the privacy page.

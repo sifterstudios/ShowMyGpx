@@ -4,7 +4,7 @@ import { CURRENCY, findPack, type Pack } from './packs.ts';
 export const APP = 'showmygpx';
 
 export function checkoutParams(user: { id: string; email?: string }, pack: Pack, siteUrl: string, tax: boolean) {
-  const metadata = { app: APP, user_id: user.id, pack: pack.id };
+  const metadata = { app: APP, user_id: user.id, pack: pack.id, credits: String(pack.credits) };
   return {
     mode: 'payment' as const,
     client_reference_id: user.id,
@@ -40,17 +40,21 @@ interface SessionLike {
 /** Arguments for fulfil_order, or null when the session is not a paid order of ours. */
 export function orderFromSession(session: SessionLike) {
   if (session.metadata?.app !== APP || session.payment_status !== 'paid') return null;
-  const pack = findPack(session.metadata.pack);
+  // New Checkout sessions carry the credit count at purchase time. Keep
+  // accepting sessions issued before this field was added.
+  const { pack, user_id, credits } = session.metadata;
+  const creditCount = credits === undefined ? findPack(pack)?.credits : Number(credits);
   const intent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
-  if (!pack || !intent || session.amount_total === null || !session.currency) {
+  if (!user_id || !pack || !creditCount || !Number.isSafeInteger(creditCount) || creditCount < 1 ||
+    !intent || session.amount_total === null || !session.currency) {
     throw new Error(`Paid session ${session.id} is missing order details`);
   }
   return {
-    p_user_id: session.metadata.user_id,
+    p_user_id: user_id,
     p_session_id: session.id,
     p_payment_intent: intent,
-    p_pack: pack.id,
-    p_credits: pack.credits,
+    p_pack: pack,
+    p_credits: creditCount,
     p_amount_total: session.amount_total,
     p_currency: session.currency,
   };

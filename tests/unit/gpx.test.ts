@@ -29,7 +29,7 @@ describe('parseGpx', () => {
     expect(parseGpx(prefixed, 'a.gpx').stops.length).toBeGreaterThan(40);
   });
   it('skips points without a valid position', () => {
-    const route = parseGpx(gpx(`<trk><trkseg>${pt(60, 10)}<trkpt/>${pt(999, 10)}${pt(60.01, 10)}</trkseg></trk>`), 'a.gpx');
+    const route = parseGpx(gpx(`<trk><trkseg>${pt(60, 10)}<trkpt/><trkpt lat=" " lon="0xA"/>${pt(999, 10)}${pt(60.01, 10)}</trkseg></trk>`), 'a.gpx');
     expect(route.distance).toBeCloseTo(1112, -1);
   });
   it.each([
@@ -61,6 +61,11 @@ describe('toStops', () => {
     const stops = toStops([[{ lat: 0, lon: 0 }, { lat: 30, lon: 0 }]]);
     expect(stops.length).toBeLessThanOrEqual(5001);
     expect(stops.at(-1)![0]).toBe(30);
+    expect(stops.findLast((stop) => stop[3] <= 500)?.[3]).toBe(500);
+  });
+  it('keeps stops near the antimeridian instead of crossing through Greenwich', () => {
+    const stops = toStops([[{ lat: 0, lon: 179.99 }, { lat: 0, lon: -179.99 }]]);
+    expect(stops.every(([, lon]) => Math.abs(lon) >= 179.99)).toBe(true);
   });
   it('keeps many short segments within the database limit', () => {
     const lines = Array.from({ length: 2000 }, (_, i) => [{ lat: i / 100, lon: 0 }, { lat: i / 100 + 0.001, lon: 0 }]);

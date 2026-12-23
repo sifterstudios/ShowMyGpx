@@ -27,12 +27,12 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-3 px-4 py-6 text-sm text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">Terms</Link>
           <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-foreground">Contact {SUPPORT_EMAIL}</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="break-all hover:text-foreground">Contact {SUPPORT_EMAIL}</a>
         </div>
       </footer>
     </div>

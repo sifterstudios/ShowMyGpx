@@ -16,7 +16,13 @@ export function authMessage(error: unknown): string {
 
 /** Only paths on this site, so a crafted link can't send people elsewhere. */
 export function safeNext(next: string | null): string {
-  if (!next) return '/';
-  const url = new URL(next, window.location.origin);
-  return url.origin === window.location.origin && next.startsWith('/') ? url.pathname + url.search : '/';
+  if (!next?.startsWith('/') || /^[/\\]{2}/.test(next)) return '/';
+  try {
+    const url = new URL(next, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname.startsWith('//')) return '/';
+    if (/^\/(?:sign-in|sign-up|forgot-password)\/?$/i.test(url.pathname)) return '/';
+    return url.pathname + url.search;
+  } catch {
+    return '/';
+  }
 }

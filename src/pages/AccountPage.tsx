@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button';
 import { SUPPORT_EMAIL } from '../lib/config';
 import { formatMoney } from '../lib/money';
 import { useSession } from '../lib/session';
-import { deleteAccount, getCredits, listOrders, messageOf, supabase, type Order } from '../lib/supabase';
+import { deleteAccount, getCredits, listOrders, messageOf, signOut, type Order } from '../lib/supabase';
 
 export function AccountPage() {
   const session = useSession();
@@ -20,13 +20,6 @@ export function AccountPage() {
       (e) => setError(messageOf(e)),
     );
   }, []);
-
-  const signOut = async () => {
-    // 'local' always clears this device, even offline.
-    await supabase.auth.signOut({ scope: 'local' });
-    // A full load drops everything held in memory about this account.
-    window.location.assign('/');
-  };
 
   const remove = async () => {
     const lost = credits ? ` You will lose ${credits} unused ${credits === 1 ? 'credit' : 'credits'}.` : '';

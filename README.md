@@ -16,7 +16,7 @@ Needs Node 22.12 or newer, Docker and Chrome.
 npm ci
 npm run backend            # local Supabase; prints its address and keys
 cp .env.example .env.local # fill in the printed values and a Google key
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 4173
 ```
 
 Emails sent locally arrive at http://127.0.0.1:57324.

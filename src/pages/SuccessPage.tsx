@@ -12,6 +12,10 @@ const GIVE_UP_MS = 30_000;
 /** Stripe redirects here at about the same time as it tells our server, so wait for the order. */
 export function SuccessPage() {
   const sessionId = useSearchParams()[0].get('session_id');
+  return <CheckoutResult key={sessionId} sessionId={sessionId} />;
+}
+
+function CheckoutResult({ sessionId }: { sessionId: string | null }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [slow, setSlow] = useState(!sessionId);
 
@@ -31,6 +35,14 @@ export function SuccessPage() {
     return () => { stopped = true; clearTimeout(timer); };
   }, [sessionId]);
 
+  if (order?.status === 'refunded') {
+    return (
+      <div className="mx-auto max-w-md space-y-4 py-12" role="status">
+        <h1 className="text-2xl font-semibold">This payment was refunded</h1>
+        <Button asChild variant="outline"><Link to="/account">Check your account</Link></Button>
+      </div>
+    );
+  }
   if (order) {
     return (
       <div className="mx-auto max-w-md space-y-4 py-12" role="status">

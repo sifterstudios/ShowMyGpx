@@ -16,6 +16,10 @@ const PLAY_MS = 2500;
 
 export default function RoutePage() {
   const { id = '' } = useParams();
+  return <RouteVisit key={id} id={id} />;
+}
+
+function RouteVisit({ id }: { id: string }) {
   const [route, setRoute] = useState<SavedRoute | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +48,7 @@ function Viewer({ route, onUnlocked }: { route: SavedRoute; onUnlocked: (at: str
   const openUntil = useMemo(() => {
     if (!locked) return stops.length - 1;
     const beyond = stops.findIndex((s) => s[3] > PREVIEW_METRES);
-    return beyond === -1 ? stops.length - 1 : Math.max(1, beyond - 1);
+    return beyond === -1 ? stops.length - 1 : Math.max(0, beyond - 1);
   }, [locked, stops]);
   const partly = openUntil < stops.length - 1;
 
@@ -71,9 +75,12 @@ function Viewer({ route, onUnlocked }: { route: SavedRoute; onUnlocked: (at: str
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The slider, the spacing menu and Google's viewer have their own arrow keys.
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if ((e.target as Element).closest?.('select, input, [role=slider], [data-testid=panorama]')) return;
-      if (e.key === 'ArrowRight') step(1);
-      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        step(e.key === 'ArrowRight' ? 1 : -1);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -91,10 +98,6 @@ function Viewer({ route, onUnlocked }: { route: SavedRoute; onUnlocked: (at: str
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="h-[45vh] min-h-64 lg:h-[55vh] overflow-hidden rounded-lg border"><StreetView stop={stop} /></div>
-        {/* On a phone the controls sit right under the image they move. */}
-        <div className="order-last h-56 overflow-hidden rounded-lg border lg:order-none lg:h-[55vh] lg:min-h-64">
-          <RouteMap stops={stops} current={stop} openUntil={openUntil} onPick={(i) => { setPlaying(false); goTo(i); }} />
-        </div>
         <div className="space-y-4 lg:col-span-2">
           <Slider aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
             value={[index]} max={stops.length - 1} step={1}
@@ -115,9 +118,11 @@ function Viewer({ route, onUnlocked }: { route: SavedRoute; onUnlocked: (at: str
             </label>
           </div>
         </div>
+        {locked && partly && <UnlockPanel routeId={route.id} total={total} highlighted={atGate} onUnlocked={onUnlocked} />}
+        <div className="h-56 overflow-hidden rounded-lg border lg:col-start-2 lg:row-start-1 lg:h-[55vh] lg:min-h-64">
+          <RouteMap stops={stops} currentIndex={index} openUntil={openUntil} onPick={(i) => { setPlaying(false); goTo(i); }} />
+        </div>
       </div>
-
-      {locked && partly && <UnlockPanel routeId={route.id} total={total} highlighted={atGate} onUnlocked={onUnlocked} />}
     </div>
   );
 }
@@ -129,7 +134,15 @@ function UnlockPanel({ routeId, total, highlighted, onUnlocked }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { getCredits().then(setCredits, (e) => setError(messageOf(e))); }, []);
+  const refreshCredits = useCallback(async () => {
+    try {
+      setCredits(await getCredits());
+      setError(null);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  }, []);
+  useEffect(() => { void refreshCredits(); }, [refreshCredits]);
 
   const unlock = async () => {
     setBusy(true);
@@ -144,7 +157,7 @@ function UnlockPanel({ routeId, total, highlighted, onUnlocked }: {
   };
 
   return (
-    <section aria-label="Unlock this route" className={`space-y-4 rounded-lg border p-5 ${highlighted ? 'border-primary' : ''}`}>
+    <section aria-label="Unlock this route" className={`space-y-4 rounded-lg border p-5 lg:col-span-2 ${highlighted ? 'border-primary' : ''}`}>
       <div>
         <h2 className="flex items-center gap-2 font-semibold"><Lock className="h-4 w-4" aria-hidden />
           {highlighted ? "That's the end of the preview" : `You're previewing the first ${PREVIEW_METRES} m`}
@@ -155,6 +168,7 @@ function UnlockPanel({ routeId, total, highlighted, onUnlocked }: {
         </p>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
+      {error && credits === null && <Button variant="outline" onClick={refreshCredits}>Retry loading credits</Button>}
       {credits === 0
         ? <Button asChild><Link to="/pricing">Buy route credits</Link></Button>
         : <Button disabled={busy || credits === null} onClick={unlock}>{busy ? 'Unlocking…' : 'Unlock for 1 credit'}</Button>}

@@ -48,7 +48,7 @@ Words: a *route* is what someone uploads, a *kilometre* is what a credit opens, 
 
 ## Evidence on Hand
 
-The product itself, its prices and its rules. No customers, reviews, usage figures, coverage figures or endorsements exist, and none may be implied. Demonstration routes are made up and labelled so.
+The product itself, its prices and its rules. No customers, reviews, usage figures, coverage figures or endorsements exist, and none may be implied. The front page's example road is real: Furka to Grimsel in Switzerland, with openly licensed KartaView photos, credited beside them (docs/credits.md). Routes in tests and screenshots are made up.
 
 ## Product Principles
 

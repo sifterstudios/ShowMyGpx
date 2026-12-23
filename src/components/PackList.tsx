@@ -7,7 +7,8 @@ import { messageOf, startCheckout } from '../lib/supabase';
 import { ErrorNote } from './Status';
 import { Button } from './ui/button';
 
-export function PackList() {
+/** `secondary` where something else is the main action on the page. */
+export function PackList({ secondary }: { secondary?: boolean }) {
   const session = useSession();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function PackList() {
               <p className="text-base text-ink-soft">{pack.credits} credits, {formatPerCredit(pack.amount, pack.credits)} each</p>
             </div>
             <div className="text-right text-xl font-extrabold tabular-nums sm:text-2xl">{formatMoney(pack.amount)}</div>
-            <Button className="min-w-24" disabled={busy !== null} onClick={() => buy(pack.id)} aria-label={`Buy ${pack.credits} credits`}>
+            <Button variant={secondary ? 'tar' : 'default'} className="min-w-20 sm:min-w-24" disabled={busy !== null} onClick={() => buy(pack.id)} aria-label={`Buy ${pack.credits} credits`}>
               {busy === pack.id ? 'Opening…' : 'Buy'}
             </Button>
           </li>

@@ -8,7 +8,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const session = useSession();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  const nav = 'flex h-11 items-center rounded px-2.5 pt-0.5 hover:bg-chalk aria-[current=page]:underline aria-[current=page]:decoration-line aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8 sm:px-4';
+  const nav = 'flex h-11 items-center rounded whitespace-nowrap px-2.5 pt-0.5 hover:bg-chalk max-[359px]:px-1.5 aria-[current=page]:underline aria-[current=page]:decoration-line aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8 sm:px-4';
   const here = (path: string) => (pathname === path ? 'page' : undefined);
 
   return (
@@ -17,11 +17,11 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="flex h-16 items-center justify-between gap-2 px-4 sm:px-8">
-        <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap text-xl font-black tracking-tight">
+        <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap text-xl font-black tracking-tight max-[359px]:gap-2 max-[359px]:text-base">
           <Logo className="h-8 w-8 shrink-0" />
           <span className="pt-0.5">{SITE_NAME}</span>
         </Link>
-        <nav className="-mr-2.5 flex items-center text-base font-bold sm:-mr-4 sm:text-lg" aria-label="Main">
+        <nav className="-mr-2.5 flex max-[359px]:-mr-1.5 items-center text-base font-bold sm:-mr-4 sm:text-lg" aria-label="Main">
           <Link to="/pricing" className={nav} aria-current={here('/pricing')}>Pricing</Link>
           {session && <Link to="/account" className={nav} aria-current={here('/account')}>Account</Link>}
           {session === null && <Link to="/sign-in" className={nav} aria-current={here('/sign-in')}>Sign in</Link>}

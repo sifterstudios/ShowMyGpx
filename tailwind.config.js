@@ -8,7 +8,7 @@ export default {
         tar: { DEFAULT: '#33363a', light: '#4a4d53' },
         line: { DEFAULT: '#ffc81e', light: '#ffd95e' },
         ink: { DEFAULT: '#1f2124', soft: '#575b61' },
-        chalk: { DEFAULT: '#eef0ef', dark: '#d3d7d6' },
+        chalk: '#eef0ef',
         stop: '#b3261e',
         focus: '#0b62d6',
       },

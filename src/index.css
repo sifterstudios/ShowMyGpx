@@ -8,11 +8,12 @@
   html {
     @apply bg-white;
     accent-color: theme('colors.tar.DEFAULT');
-    scrollbar-color: theme('colors.tar.light') theme('colors.chalk.DEFAULT');
+    scrollbar-color: theme('colors.tar.light') theme('colors.chalk');
   }
   body {
-    @apply bg-white font-sans text-lg leading-normal text-ink;
+    @apply bg-white font-sans text-ink;
     font-size: 1.0625rem;
+    line-height: 1.5;
   }
   ::selection {
     background: theme('colors.line.DEFAULT');
@@ -49,13 +50,14 @@
     transform: rotateX(56deg) scaleY(2.2);
     transform-origin: 50% 100%;
   }
-
-  /* Leaflet's own controls, in the site's shapes. */
-  .leaflet-container { font: inherit; }
-  .leaflet-container .leaflet-control-attribution { @apply px-2 text-xs; }
-  .leaflet-touch .leaflet-bar, .leaflet-bar { @apply overflow-hidden rounded border-2 border-tar; }
-  .leaflet-bar a, .leaflet-touch .leaflet-bar a { @apply h-9 w-9 leading-9 text-ink; }
 }
+
+/* Leaflet's own controls, in the site's shapes. Its stylesheet loads later, so these need to be more specific.
+   Outside the layers, where Tailwind would drop class names it can't find in our code. */
+.leaflet-container.leaflet-container { font: inherit; }
+.leaflet-container .leaflet-control-attribution.leaflet-control-attribution { @apply px-2 text-xs; }
+.leaflet-container .leaflet-bar.leaflet-bar { @apply overflow-hidden rounded border-2 border-tar; }
+.leaflet-container .leaflet-bar.leaflet-bar a { @apply h-11 w-11 text-ink; line-height: 2.75rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

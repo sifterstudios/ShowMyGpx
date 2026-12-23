@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T15:31:09Z",
+  "title": "Design System: Show My GPX",
+  "extensions": {
+    "colorMeta": {
+      "line": {
+        "role": "primary",
+        "displayName": "Road Yellow",
+        "canonical": "#ffc81e",
+        "tonalRamp": [
+          "oklch(15% 0.060 88)",
+          "oklch(26% 0.102 88)",
+          "oklch(38% 0.136 88)",
+          "oklch(49% 0.170 88)",
+          "oklch(61% 0.170 88)",
+          "oklch(72% 0.153 88)",
+          "oklch(84% 0.102 88)",
+          "oklch(95% 0.043 88)"
+        ]
+      },
+      "line-light": {
+        "role": "primary",
+        "displayName": "Road Yellow, Light",
+        "canonical": "#ffd95e",
+        "tonalRamp": [
+          "oklch(15% 0.051 92)",
+          "oklch(26% 0.087 92)",
+          "oklch(38% 0.116 92)",
+          "oklch(49% 0.146 92)",
+          "oklch(61% 0.146 92)",
+          "oklch(72% 0.131 92)",
+          "oklch(84% 0.087 92)",
+          "oklch(95% 0.036 92)"
+        ]
+      },
+      "tar": {
+        "role": "secondary",
+        "displayName": "Tarmac",
+        "canonical": "#33363a",
+        "tonalRamp": [
+          "oklch(15% 0.003 256)",
+          "oklch(26% 0.005 256)",
+          "oklch(38% 0.007 256)",
+          "oklch(49% 0.008 256)",
+          "oklch(61% 0.008 256)",
+          "oklch(72% 0.007 256)",
+          "oklch(84% 0.005 256)",
+          "oklch(95% 0.002 256)"
+        ]
+      },
+      "tar-light": {
+        "role": "secondary",
+        "displayName": "Tarmac, Light",
+        "canonical": "#4a4d53",
+        "tonalRamp": [
+          "oklch(15% 0.004 264)",
+          "oklch(26% 0.006 264)",
+          "oklch(38% 0.009 264)",
+          "oklch(49% 0.011 264)",
+          "oklch(61% 0.011 264)",
+          "oklch(72% 0.010 264)",
+          "oklch(84% 0.006 264)",
+          "oklch(95% 0.003 264)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1f2124",
+        "tonalRamp": [
+          "oklch(15% 0.002 258)",
+          "oklch(26% 0.004 258)",
+          "oklch(38% 0.005 258)",
+          "oklch(49% 0.006 258)",
+          "oklch(61% 0.006 258)",
+          "oklch(72% 0.006 258)",
+          "oklch(84% 0.004 258)",
+          "oklch(95% 0.002 258)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#575b61",
+        "tonalRamp": [
+          "oklch(15% 0.004 258)",
+          "oklch(26% 0.007 258)",
+          "oklch(38% 0.009 258)",
+          "oklch(49% 0.011 258)",
+          "oklch(61% 0.011 258)",
+          "oklch(72% 0.010 258)",
+          "oklch(84% 0.007 258)",
+          "oklch(95% 0.003 258)"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#eef0ef",
+        "tonalRamp": [
+          "oklch(15% 0.001 165)",
+          "oklch(26% 0.002 165)",
+          "oklch(38% 0.002 165)",
+          "oklch(49% 0.003 165)",
+          "oklch(61% 0.003 165)",
+          "oklch(72% 0.002 165)",
+          "oklch(84% 0.002 165)",
+          "oklch(95% 0.001 165)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Paint White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "stop": {
+        "role": "status",
+        "displayName": "Stop Red",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "oklch(15% 0.062 29)",
+          "oklch(26% 0.107 29)",
+          "oklch(38% 0.143 29)",
+          "oklch(49% 0.178 29)",
+          "oklch(61% 0.178 29)",
+          "oklch(72% 0.160 29)",
+          "oklch(84% 0.107 29)",
+          "oklch(95% 0.045 29)"
+        ]
+      },
+      "focus": {
+        "role": "status",
+        "displayName": "Focus Blue",
+        "canonical": "#0b62d6",
+        "tonalRamp": [
+          "oklch(15% 0.068 259)",
+          "oklch(26% 0.116 259)",
+          "oklch(38% 0.155 259)",
+          "oklch(49% 0.194 259)",
+          "oklch(61% 0.194 259)",
+          "oklch(72% 0.174 259)",
+          "oklch(84% 0.116 259)",
+          "oklch(95% 0.048 259)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles and large landing statements."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings and notices."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Steps, short questions and legal parts."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels."
+      },
+      "credit": {
+        "displayName": "Credit",
+        "purpose": "Photo credits."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "lay",
+        "value": "0.45s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "New painted words are revealed from the near edge."
+      },
+      {
+        "name": "lane",
+        "value": "0.7s linear infinite",
+        "purpose": "Loading dashes move one dash and gap, 2.75rem."
+      },
+      {
+        "name": "photo-fade",
+        "value": "opacity 300ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Change of photo in the landing demonstration."
+      },
+      {
+        "name": "state",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Button colours and the height of the current demo dash."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "description": "The main action.",
+      "html": "<button class=\"ds-btn-primary\">Try it free</button>",
+      "css": ".ds-btn-primary { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 2px 20px 0; border: 0; border-radius: 4px; background: #ffc81e; color: #1f2124; font-size: 1.0625rem; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: #ffd95e; color: #1f2124; } .ds-btn-primary:disabled { opacity: 0.6; pointer-events: none; } .ds-btn-primary:focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }",
+      "refersTo": "button-primary"
+    },
+    {
+      "name": "Tarmac Button",
+      "kind": "button",
+      "description": "A second choice or a retry.",
+      "html": "<button class=\"ds-btn-tar\">Sign out</button>",
+      "css": ".ds-btn-tar { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 2px 20px 0; border: 0; border-radius: 4px; background: #33363a; color: #fff; font-size: 1.0625rem; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-tar:hover { background: #4a4d53; color: #fff; } .ds-btn-tar:disabled { opacity: 0.6; pointer-events: none; } .ds-btn-tar:focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }",
+      "refersTo": "button-tar"
+    },
+    {
+      "name": "Button on Tarmac",
+      "kind": "button",
+      "description": "Quieter actions on a tarmac surface.",
+      "html": "<div class=\"ds-on-tar\"><button class=\"ds-btn-on-tar\">Just one climb</button></div>",
+      "css": ".ds-on-tar { background: #33363a; padding: 16px; border-radius: 4px; } .ds-btn-on-tar { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 2px 20px 0; border: 0; border-radius: 4px; background: #4a4d53; color: #fff; font-size: 1.0625rem; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-on-tar:hover { background: #fff; color: #1f2124; } .ds-btn-on-tar:disabled { opacity: 0.6; pointer-events: none; } .ds-btn-on-tar:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }",
+      "refersTo": "button-on-tar"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "description": "Deletion only.",
+      "html": "<button class=\"ds-btn-danger\">Delete account</button>",
+      "css": ".ds-btn-danger { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 2px 20px 0; border: 0; border-radius: 4px; background: transparent; color: #b3261e; font-size: 1.0625rem; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-danger:hover { background: #b3261e; color: #fff; } .ds-btn-danger:disabled { opacity: 0.6; pointer-events: none; } .ds-btn-danger:focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }",
+      "refersTo": "button-danger"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "A labelled form field.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-email\">Email</label><input id=\"ds-email\" type=\"email\" value=\"someone@example.com\"></div>",
+      "css": ".ds-field { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; color: #1f2124; font-size: 1.0625rem; line-height: 1.5; } .ds-field label { display: block; margin-bottom: 8px; font-weight: 800; } .ds-field input { box-sizing: border-box; width: 100%; height: 48px; padding: 2px 12px 0; border: 2px solid #575b61; border-radius: 4px; background: #fff; color: #1f2124; font: inherit; font-size: 1.125rem; } .ds-field input:hover { border-color: #1f2124; } .ds-field input:focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }",
+      "refersTo": "input"
+    },
+    {
+      "name": "Header",
+      "kind": "nav",
+      "description": "Logo and one or two links. The current page has a yellow underline.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\"><svg viewBox=\"0 0 32 32\" width=\"32\" height=\"32\" aria-hidden=\"true\"><rect width=\"32\" height=\"32\" rx=\"5\" fill=\"#33363a\"/><path d=\"M12.7 4h6.6l.5 6h-7.6zM11.6 13h8.8l.7 7H10.9zM10.4 23h11.2l.6 6H9.8z\" fill=\"#ffc81e\"/></svg>Show My GPX</a><nav><a href=\"#\" aria-current=\"page\">Pricing</a><a href=\"#\">Sign in</a></nav></header>",
+      "css": ".ds-header { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 16px; background: #fff; } .ds-header a { color: #1f2124; text-decoration: none; } .ds-brand { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 900; letter-spacing: -0.025em; white-space: nowrap; } .ds-header nav { display: flex; } .ds-header nav a { display: flex; align-items: center; height: 44px; padding: 2px 10px 0; border-radius: 4px; font-weight: 700; } .ds-header nav a:hover { background: #eef0ef; } .ds-header nav a[aria-current=page] { text-decoration: underline 4px #ffc81e; text-underline-offset: 8px; } .ds-header a:focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }"
+    },
+    {
+      "name": "Kilometre Dashes",
+      "kind": "custom",
+      "description": "One dash, one kilometre, one credit. Solid yellow is open. For 60 km or less.",
+      "html": "<div class=\"ds-dashes\" role=\"img\" aria-label=\"2 of 10 kilometres open\"><span></span><span></span><span></span><span class=\"ds-open\"></span><span class=\"ds-open\"></span><span></span><span></span><span></span><span></span><span></span></div>",
+      "css": ".ds-dashes { display: flex; gap: 6px; background: #33363a; padding: 20px 16px; border-radius: 4px; } .ds-dashes span { box-sizing: border-box; flex: 1; height: 12px; border: 2px solid rgba(255,255,255,0.6); border-radius: 2px; } .ds-dashes .ds-open { background: #ffc81e; border: 0; }",
+      "refersTo": "km-dash-open"
+    },
+    {
+      "name": "Long Route Bar",
+      "kind": "custom",
+      "description": "One continuous bar for routes over 60 km.",
+      "html": "<div class=\"ds-long\"><div class=\"ds-long-bar\" role=\"img\" aria-label=\"Open from 20 to 28 percent of the route\"><span></span></div></div>",
+      "css": ".ds-long { background: #33363a; padding: 20px 16px; border-radius: 4px; } .ds-long-bar { position: relative; height: 12px; border-radius: 2px; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6); } .ds-long-bar span { position: absolute; top: 0; bottom: 0; left: 20%; width: 8%; min-width: 2px; background: #ffc81e; }"
+    },
+    {
+      "name": "Price Row",
+      "kind": "custom",
+      "description": "One pack between 2px rules.",
+      "html": "<div class=\"ds-price\"><div><strong>50 km</strong><small>50 credits, $0.10 each</small></div><b>$5.00</b><button class=\"ds-price-buy\" aria-label=\"Buy 50 credits\">Buy</button></div>",
+      "css": ".ds-price { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; padding: 16px 0; border-top: 2px solid #1f2124; border-bottom: 2px solid #1f2124; color: #1f2124; } .ds-price strong { display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.25; letter-spacing: -0.025em; } .ds-price small { color: #575b61; font-size: 1rem; } .ds-price b { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; } .ds-price-buy { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 2px 20px 0; border: 0; border-radius: 4px; background: #ffc81e; color: #1f2124; font-size: 1.0625rem; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-price-buy:hover { background: #ffd95e; color: #1f2124; } .ds-price-buy:disabled { opacity: 0.6; pointer-events: none; } .ds-price-buy:focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }"
+    },
+    {
+      "name": "Error Note",
+      "kind": "custom",
+      "description": "Says what happened and, where possible, what to do.",
+      "html": "<div class=\"ds-error\" role=\"alert\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg><span>That email and password don't match an account.</span></div>",
+      "css": ".ds-error { font-family: 'Overpass Variable', Overpass, system-ui, sans-serif; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 2px solid #b3261e; border-radius: 4px; background: #fff; color: #b3261e; font-size: 1.0625rem; font-weight: 700; line-height: 1.5; } .ds-error svg { flex: none; margin-top: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Road paint",
+    "overview": "The site looks like a road and the paint on it. Tarmac grey holds the controls. Paint white and road yellow mark them. Daylight photographs supply everything else. The type is Overpass, drawn from road signs.\n\nOne element carries the system: the dashed centre line. A dash is a kilometre, and a kilometre is a credit. The same line shows the route, the price and the progress.\n\nThe road comes first. The landing page opens on a photo with its headline painted on the tarmac. In the viewer, the picture and the map lead, and everything else sits in one bar.\n\nThe voice belongs to the look. One named person speaks as \"I\": plain, warm and exact. State the number, then stop. Terms and privacy are the exception. They say \"we\" and keep their reviewed wording.",
+    "keyCharacteristics": [
+      "Flat fields of tarmac, yellow, chalk and white, from edge to edge.",
+      "One typeface, very heavy in headings.",
+      "The dashed line as counter, price and progress.",
+      "Real road photographs, credited where they appear.",
+      "Small corners, thick rules and no shadows."
+    ],
+    "rules": [
+      {
+        "name": "The Yellow Has a Job Rule",
+        "body": "Yellow is for the main action, open kilometres and pricing fields. Small marks may borrow it: the logo, the current page's underline, link hover, text selection, the skip link, the loading line and a text button on tarmac.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Is a Fill Rule",
+        "body": "Never set yellow text on white; the contrast is 1.55:1. Yellow text works only on tarmac, at 7.8:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Overpass does every job. Make contrast with weight and size, not a second family.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Person Rule",
+        "body": "Write as \"I\", one named person. Terms and privacy keep \"we\".",
+        "section": "typography"
+      },
+      {
+        "name": "The Paint Lies Flat Rule",
+        "body": "Nothing floats. Separate things with a field of colour, a 2px rule or space.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Dash Rule",
+        "body": "One dash = one kilometre = one credit. Solid yellow is open, and an outline is not. Above 60 km, use one continuous bar.",
+        "section": "components"
+      },
+      {
+        "name": "The Shape and Colour Rule",
+        "body": "Never show open and unopened kilometres by colour alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Our Photos Only Rule",
+        "body": "Painted words appear only on our own KartaView demo photos. Never put them on Street View or Mapillary pictures.",
+        "section": "components"
+      },
+      {
+        "name": "The Say What Is There Rule",
+        "body": "Painted words only say what the photo shows: \"Wet road\", \"Snow in July\". As built, the landing headline and the road scenes on account, thank-you and not-found pages carry a greeting or message instead. Those never make a claim about the place.",
+        "section": "components"
+      },
+      {
+        "name": "The Credits Stay Visible Rule",
+        "body": "KartaView, Google, Mapillary and OpenStreetMap credits are never hidden, covered or cropped away.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do use one dash for one kilometre and one credit, wherever dashes show a route or a price.",
+      "Do show the price before every spend, on or beside the action.",
+      "Do keep every image and map credit visible and readable.",
+      "Do write as one person, \"I\", outside terms and privacy.",
+      "Do keep touch targets at least 44px high.",
+      "Do use the white focus ring on tarmac and the blue one elsewhere."
+    ],
+    "donts": [
+      "Don't paint words on Street View or Mapillary pictures.",
+      "Don't paint a claim that the photo doesn't show.",
+      "Don't use yellow as decoration or as text on a light field.",
+      "Don't draw single dashes for a route over 60 km.",
+      "Don't add shadows or a second typeface.",
+      "Don't use Street View in marketing pages or social images."
+    ]
+  }
+}

@@ -20,7 +20,7 @@ const COPY = {
 
 const SCENES = {
   'sign-in': { frame: 7, lines: ['Welcome back'] },
-  'sign-up': { frame: 0, lines: [`${FREE_CREDITS} km`, 'are on me'] },
+  'sign-up': { frame: 0, lines: [`${FREE_CREDITS} km free`] },
   forgot: { frame: 13, lines: ['Keep going'] },
 };
 
@@ -85,7 +85,7 @@ export function AuthPage({ mode }: { mode: keyof typeof COPY }) {
   }
 
   return (
-    <Notice title={title} scene={<RoadScene frame={SCENES[mode].frame} lines={SCENES[mode].lines} className={side} />}>
+    <Notice title={title} scene={<RoadScene frame={SCENES[mode].frame} lines={SCENES[mode].lines} className={mode === 'sign-up' ? 'order-first flex h-48 lg:order-none lg:h-auto' : side} />}>
       {mode === 'sign-up' && <p>You start with {FREE_CREDITS} free kilometres. No card needed.</p>}
       <form onSubmit={submit} className="space-y-5">
         <div className="space-y-2">

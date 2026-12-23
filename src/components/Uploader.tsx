@@ -37,12 +37,9 @@ export function Uploader() {
         onDrop={(e) => { e.preventDefault(); setOver(false); void open(e.dataTransfer.files[0]); }}
         className={`on-tar overflow-hidden rounded text-white transition-colors ${over ? 'bg-tar-light' : 'bg-tar'}`}
       >
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-7 pt-8 sm:px-8">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5 sm:p-8">
           <Button size="lg" className="w-full sm:w-auto" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Reading your route…' : 'Choose a GPX file'}</Button>
           <p className="hidden text-xl font-bold sm:block">{over ? 'Let go to add it' : 'or drop it here'}</p>
-        </div>
-        <div className="flex gap-3 pb-7 pl-5 sm:pl-8" aria-hidden>
-          {Array.from({ length: 24 }, (_, i) => <span key={i} className={`h-2.5 w-14 shrink-0 rounded-sm ${over || busy ? 'bg-line' : 'ring-2 ring-inset ring-white/50'}`} />)}
         </div>
         <input ref={input} type="file" accept=".gpx,application/gpx+xml" className="hidden" aria-label="GPX file"
           onChange={(e) => void open(e.target.files?.[0])} />

@@ -210,12 +210,13 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
 
   return (
     <div className="flex flex-col lg:h-[calc(100svh-4rem)] lg:min-h-[36rem]">
-      <div className="flex items-center gap-x-3 px-4 pb-3 sm:px-8">
+      {/* On wide screens this sits in the site header's row, so the picture gets the height. */}
+      <div className="flex items-center gap-x-3 px-4 pb-2.5 sm:px-8 lg:absolute lg:inset-x-64 lg:top-0 lg:h-16 lg:p-0">
         <Link to="/" className="-ml-2 flex h-11 shrink-0 items-center gap-1 rounded pl-1 pr-2 font-bold hover:bg-chalk">
           <ChevronLeft className="h-5 w-5" strokeWidth={3} aria-hidden /><span className="sr-only pt-0.5 sm:not-sr-only">All routes</span>
         </Link>
-        <div className="min-w-0 flex-1 items-baseline gap-x-5 lg:flex">
-          <h1 className="line-clamp-2 break-words text-xl font-black leading-tight tracking-tight sm:text-2xl">{route.name}</h1>
+        <div className="min-w-0 flex-1 items-baseline gap-x-5 xl:flex">
+          <h1 title={route.name} className="line-clamp-2 break-words lg:line-clamp-1 text-xl font-black leading-tight tracking-tight">{route.name}</h1>
           <p className="shrink-0 text-base text-ink-soft">{opened.size} of {count} km opened. {countCredits(credits)} left.</p>
         </div>
       </div>
@@ -239,10 +240,10 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
               </Button>
               <Button variant="onTar" size="icon" className="w-11 sm:w-12" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight strokeWidth={3} /></Button>
             </div>
-            <p className="order-3 whitespace-nowrap text-right font-extrabold leading-tight tabular-nums lg:min-w-24">
-              {formatDistance(stop[3])} <span className="block text-base font-medium">of {formatDistance(total)}</span>
+            <p className="order-3 whitespace-nowrap text-right font-extrabold leading-tight tabular-nums lg:min-w-24 max-[359px]:order-5 max-[359px]:col-span-3 max-[359px]:text-left">
+              {formatDistance(stop[3])} <span className="text-base font-medium min-[360px]:block">of {formatDistance(total)}</span>
             </p>
-            <label className="order-4 flex items-center gap-2 text-base">
+            <label className="order-4 flex items-center gap-2 text-base max-[359px]:col-start-3">
               <span className="sr-only sm:not-sr-only">Step</span>
               <select value={spacing} onChange={(e) => setSpacing(Number(e.target.value))}
                 className="h-12 cursor-pointer rounded bg-tar-light px-1 text-base sm:px-2 font-bold text-white">

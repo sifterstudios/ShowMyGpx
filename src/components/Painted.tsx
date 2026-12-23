@@ -27,7 +27,7 @@ export function RoadScene({ frame, lines, className = '' }: { frame: number; lin
   return (
     <figure className={`flex-col ${className}`}>
       <div className="paint-box relative min-h-0 flex-1 overflow-hidden bg-tar" aria-hidden>
-        <img src={`/demo/${name}-1800.webp`} srcSet={`/demo/${name}-900.webp 900w, /demo/${name}-1800.webp 1800w`} sizes="60vw" alt="" className="h-full w-full object-cover" />
+        <img src={`/demo/${name}-1800.webp`} srcSet={`/demo/${name}-900.webp 900w, /demo/${name}-1800.webp 1800w`} sizes="(min-width: 1024px) 60vw, 100vw" alt="" className="h-full w-full object-cover object-[50%_90%]" />
         <Painted lines={lines} />
       </div>
       <figcaption className="px-4 py-2 text-sm text-ink-soft"><DemoCredit /></figcaption>

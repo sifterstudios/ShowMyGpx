@@ -11,7 +11,6 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-line text-ink hover:bg-line-light',
         tar: 'bg-tar text-white hover:bg-tar-light',
-        quiet: 'bg-chalk text-ink hover:bg-chalk-dark',
         onTar: 'bg-tar-light text-white hover:bg-white hover:text-ink',
         danger: 'text-stop hover:bg-stop hover:text-white',
       },

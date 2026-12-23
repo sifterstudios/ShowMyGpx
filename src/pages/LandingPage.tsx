@@ -12,9 +12,9 @@ export function LandingPage() {
   return (
     <>
       <RoadDemo />
-      <section className={`${inner} flex flex-wrap items-center justify-between gap-x-12 gap-y-6 pb-16 pt-7 sm:pb-24`}>
-        <p className="max-w-[36em] flex-1 basis-80 text-xl leading-snug sm:text-2xl">
-          Now do it with your own route. Upload the GPX file and I'll put you on the road, facing the way you'll be heading.
+      <section className={`${inner} flex flex-wrap items-center justify-between gap-x-12 gap-y-4 pb-16 pt-5 sm:pb-24 sm:pt-7`}>
+        <p className="max-w-[36em] flex-1 basis-80 text-lg leading-snug sm:text-2xl">
+          Upload your own GPX file and I'll put you on the road, facing the way you'll be heading.
           Your first {FREE_CREDITS} kilometres are free, enough for a marathon.
         </p>
         <Button asChild size="lg" className="w-full sm:w-auto"><Link to="/sign-up">Try it free</Link></Button>
@@ -62,9 +62,9 @@ export function LandingPage() {
           <div>
             <h2 className="text-display">Top up when you run out</h2>
             <p className="mb-6 mt-5 max-w-[28em]">Start with the free {FREE_CREDITS}. If you never need more, you never pay.</p>
-            <Button asChild variant="tar" size="lg" className="w-full sm:w-auto"><Link to="/sign-up">Create an account</Link></Button>
+            <Button asChild size="lg" className="w-full sm:w-auto"><Link to="/sign-up">Start with {FREE_CREDITS} free</Link></Button>
           </div>
-          <PackList />
+          <PackList secondary />
         </div>
       </section>
     </>

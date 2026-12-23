@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ErrorNote, Loading } from '../components/Status';
 import { Button } from '../components/ui/button';
 import { SUPPORT_EMAIL } from '../lib/config';
-import { formatMoney } from '../lib/money';
+import { countCredits, formatMoney } from '../lib/money';
 import { useSession } from '../lib/session';
 import { deleteAccount, getCredits, listOrders, messageOf, signOut, type Order } from '../lib/supabase';
 
@@ -22,7 +22,7 @@ export function AccountPage() {
   }, []);
 
   const remove = async () => {
-    const lost = credits ? ` You will lose ${credits} unused ${credits === 1 ? 'credit' : 'credits'}.` : '';
+    const lost = credits ? ` You will lose ${countCredits(credits)} you haven't used.` : '';
     if (!window.confirm(`Delete your account and all your routes? This can't be undone.${lost}`)) return;
     setBusy(true);
     setError(null);
@@ -46,8 +46,8 @@ export function AccountPage() {
       {orders && (
         <>
           <section className="flex flex-wrap items-center justify-between gap-4">
-            <p>{credits} route {credits === 1 ? 'credit' : 'credits'} left</p>
-            <Button asChild><Link to="/pricing">Buy credits</Link></Button>
+            <p>{countCredits(credits ?? 0)} left</p>
+            <Button asChild><Link to="/pricing">Top up</Link></Button>
           </section>
           <section className="space-y-3">
             <h2 className="font-semibold">Purchases</h2>
@@ -55,7 +55,7 @@ export function AccountPage() {
               <ul className="divide-y border-y">
                 {orders.map((order) => (
                   <li key={order.id} className="flex justify-between gap-4 py-3">
-                    <span>{order.credits} route {order.credits === 1 ? 'credit' : 'credits'}
+                    <span>{countCredits(order.credits)}
                       <span className="block text-sm text-muted-foreground">{new Date(order.created_at).toLocaleDateString()}</span>
                     </span>
                     <span className="text-right tabular-nums">{formatMoney(order.amount_total, order.currency)}

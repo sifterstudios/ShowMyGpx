@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PACKS } from '../../supabase/functions/_shared/packs';
-import { formatMoney } from '../lib/money';
+import { formatMoney, formatPerCredit } from '../lib/money';
 import { useSession } from '../lib/session';
 import { messageOf, startCheckout } from '../lib/supabase';
 import { ErrorNote } from './Status';
@@ -32,23 +32,18 @@ export function PackList() {
         {PACKS.map((pack) => (
           <li key={pack.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 p-5 sm:grid-cols-[1fr_auto_8rem]">
             <div>
-              <h3 className="font-semibold">{pack.name}</h3>
-              <p className="text-sm text-muted-foreground">{pack.blurb}</p>
+              <h3 className="font-semibold">{pack.credits} credits</h3>
+              <p className="text-sm text-muted-foreground">{formatPerCredit(pack.amount, pack.credits)} per kilometre</p>
             </div>
-            <div className="text-right">
-              <div className="text-xl font-semibold tabular-nums">{formatMoney(pack.amount)}</div>
-              {pack.credits > 1 && (
-                <div className="text-sm text-muted-foreground tabular-nums">{formatMoney(pack.amount / pack.credits)} each</div>
-              )}
-            </div>
-            <Button className="col-span-2 sm:col-span-1" disabled={busy !== null} onClick={() => buy(pack.id)} aria-label={`Buy ${pack.name.toLowerCase()}`}>
+            <div className="text-right text-xl font-semibold tabular-nums">{formatMoney(pack.amount)}</div>
+            <Button className="col-span-2 sm:col-span-1" disabled={busy !== null} onClick={() => buy(pack.id)} aria-label={`Buy ${pack.credits} credits`}>
               {busy === pack.id ? 'Opening…' : 'Buy'}
             </Button>
           </li>
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        One-time payment through Stripe. Credits don't expire, and unused packs can be refunded within 14 days.
+        One-time payment through Stripe. Credits don't expire, and unused top-ups can be refunded within 14 days.
       </p>
     </div>
   );

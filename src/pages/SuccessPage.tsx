@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Loading } from '../components/Status';
 import { Button } from '../components/ui/button';
 import { SUPPORT_EMAIL } from '../lib/config';
-import { formatMoney } from '../lib/money';
+import { countCredits, formatMoney } from '../lib/money';
 import { findOrder, type Order } from '../lib/supabase';
 
 const POLL_MS = 1500;
@@ -48,7 +48,7 @@ function CheckoutResult({ sessionId }: { sessionId: string | null }) {
       <div className="mx-auto max-w-md space-y-4 py-12" role="status">
         <h1 className="text-2xl font-semibold">Thank you, your credits are ready</h1>
         <p className="text-muted-foreground">
-          {order.credits} route {order.credits === 1 ? 'credit was' : 'credits were'} added to your account for {formatMoney(order.amount_total, order.currency)}.
+          {countCredits(order.credits)} added to your account for {formatMoney(order.amount_total, order.currency)}.
         </p>
         <Button asChild><Link to="/">Go to your routes</Link></Button>
       </div>

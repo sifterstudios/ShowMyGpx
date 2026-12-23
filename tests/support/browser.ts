@@ -46,8 +46,8 @@ function fakeGoogle() {
       { location }: { location: { lat: number; lng: number } },
       callback: (data: { location: { pano: string } } | null, status: string) => void,
     ) {
-      // A stretch without imagery, about 180 to 240 m from the start.
-      if (location.lat > 60.0016 && location.lat < 60.0021) {
+      // No Street View at 200 m, where Mapillary has a photo, or at 700 m, where nobody has.
+      if ((location.lat > 60.0016 && location.lat < 60.0021) || (location.lat > 60.0060 && location.lat < 60.0064)) {
         callback(null, 'ZERO_RESULTS');
         return;
       }
@@ -66,9 +66,21 @@ function fakeGoogle() {
 
 const TILE = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8ede4" stroke="#cfd8c8"/></svg>';
 
-/** Keeps tests off Google's and OpenStreetMap's servers. */
+const PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768"><rect width="1024" height="768" fill="#7d9b76"/><path d="M430 768 500 380h24l70 388z" fill="#c9b08a"/><text x="512" y="200" font-size="40" text-anchor="middle" fill="#fff">Simulated trail photo</text></svg>';
+
+/** Keeps tests off Google's, Mapillary's and OpenStreetMap's servers. */
 export async function mockMaps(page: Page) {
   await page.route('https://maps.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: `(${fakeGoogle})()` }));
+  await page.route('https://graph.mapillary.com/**', (r) => {
+    const [west, south, east, north] = new URL(r.request().url()).searchParams.get('bbox')!.split(',').map(Number);
+    const [lat, lon] = [(south + north) / 2, (west + east) / 2];
+    const image = {
+      id: '123', thumb_1024_url: 'https://photos.test/123.svg', creator: { username: 'trail_walker' }, is_pano: false,
+      captured_at: Date.UTC(2024, 5, 1), computed_geometry: { coordinates: [lon, lat] }, computed_compass_angle: 11,
+    };
+    return r.fulfill({ json: { data: lat < 60.003 ? [image] : [] } });
+  });
+  await page.route('https://photos.test/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: PHOTO }));
   await page.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE }));
 }
 
@@ -110,4 +122,12 @@ export const gpxFile = (name = 'Fjord half marathon') => ({
 
 export async function upload(page: Page, file = gpxFile()) {
   await page.getByLabel('GPX file').setInputFiles(file);
+}
+
+export const openKm = (page: Page) => page.getByRole('button', { name: 'Open for 1 credit' }).click();
+
+/** Jumps with the slider's own keyboard control. */
+export async function jumpToEnd(page: Page) {
+  await page.getByRole('slider').focus();
+  await page.keyboard.press('End');
 }

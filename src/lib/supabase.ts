@@ -23,11 +23,16 @@ export interface RouteSummary {
   id: string;
   name: string;
   distance_m: number;
-  unlocked_at: string | null;
   created_at: string;
+  /** How many kilometres have been opened. */
+  opened: number;
 }
-export interface SavedRoute extends RouteSummary {
+export interface SavedRoute {
+  id: string;
+  name: string;
+  distance_m: number;
   stops: Stop[];
+  opened: number[];
 }
 export interface Order {
   id: string;
@@ -39,12 +44,10 @@ export interface Order {
   created_at: string;
 }
 
-const SUMMARY = 'id, name, distance_m, unlocked_at, created_at';
-
 /** Error codes from the database and functions, in words. */
 const MESSAGES: Record<string, string> = {
-  no_credits: 'You have no route credits left.',
-  too_many_locked_routes: 'You have 20 locked routes. Delete one to add another.',
+  no_credits: 'You have no credits left.',
+  too_many_routes: 'You have 50 routes, which is the most we can keep. Delete one to add another.',
   route_not_found: "This route doesn't exist any more.",
   not_signed_in: 'Your session has ended. Sign in again.',
 };
@@ -66,18 +69,38 @@ function check<T>({ data, error }: { data: T; error: { message: string } | null 
 }
 
 export async function getCredits(): Promise<number> {
-  return check(await supabase.from('profiles').select('route_credits').single()).route_credits;
+  return check(await supabase.from('profiles').select('credits').single()).credits;
 }
 
 export async function listRoutes(): Promise<RouteSummary[]> {
-  return check(await supabase.from('routes').select(SUMMARY).order('created_at', { ascending: false }));
+  const rows = check(
+    await supabase
+      .from('routes')
+      .select('id, name, distance_m, created_at, opened_stretches(count)')
+      .order('created_at', { ascending: false }),
+  );
+  return rows.map(({ opened_stretches, ...route }) => ({ ...route, opened: opened_stretches[0].count }));
 }
 
 export async function getRoute(id: string): Promise<SavedRoute | null> {
-  const { data, error } = await supabase.from('routes').select(`${SUMMARY}, stops`).eq('id', id).maybeSingle();
+  const { data, error } = await supabase
+    .from('routes')
+    .select('id, name, distance_m, stops')
+    .eq('id', id)
+    .maybeSingle();
   // 22P02: the address isn't a valid id, so there is no such route.
   if (error && error.code !== '22P02') throw new AppError(error.message);
-  return data as SavedRoute | null;
+  if (!data) return null;
+
+  // The API returns at most 1000 rows at a time.
+  const opened: number[] = [];
+  for (let page: { stretch: number }[] = [], from = 0; from === 0 || page.length === 1000; from += 1000) {
+    page = check(
+      await supabase.from('opened_stretches').select('stretch').eq('route_id', id).order('stretch').range(from, from + 999),
+    );
+    opened.push(...page.map((row) => row.stretch));
+  }
+  return { ...data, stops: data.stops as Stop[], opened };
 }
 
 /** Saves a route, or finds the one already saved from the same file. */
@@ -99,8 +122,9 @@ export async function deleteRoute(id: string) {
   if (error) throw new AppError(error.message);
 }
 
-export async function unlockRoute(id: string): Promise<string> {
-  return check(await supabase.rpc('unlock_route', { p_route_id: id }));
+/** Opens a kilometre for one credit, or for nothing if it is open already. Returns the credits left. */
+export async function openStretch(routeId: string, stretch: number): Promise<number> {
+  return check(await supabase.rpc('open_stretch', { p_route_id: routeId, p_stretch: stretch }));
 }
 
 export async function listOrders(): Promise<Order[]> {

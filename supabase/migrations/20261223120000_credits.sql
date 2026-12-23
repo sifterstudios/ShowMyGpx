@@ -1,7 +1,8 @@
--- Replaces the July 2025 prototype schema with per-route credits.
+-- Replaces the July 2025 prototype schema with credits that open one
+-- kilometre of a route each.
 -- The prototype had no customers (confirmed by the owner on 2026-12-23), so its
 -- tables are dropped, not converted. Everyone who already has a login gets a
--- fresh profile with the free route.
+-- fresh profile with the free credits.
 
 drop view if exists public.stripe_user_subscriptions;
 drop view if exists public.stripe_user_orders;
@@ -16,8 +17,9 @@ drop type if exists public.stripe_order_status;
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  route_credits integer not null default 0 check (route_credits >= 0),
-  welcome_credit_available boolean not null default false,
+  credits integer not null default 0 check (credits >= 0),
+  -- The part of credits that was free. Spent before anything paid for.
+  welcome_credits_left integer not null default 0 check (welcome_credits_left between 0 and credits),
   created_at timestamptz not null default now()
 );
 
@@ -41,9 +43,17 @@ create table public.routes (
     )')
   ),
   distance_m integer not null check (distance_m > 0),
-  unlocked_at timestamptz,
   created_at timestamptz not null default now(),
   unique (user_id, fingerprint)
+);
+
+-- The kilometres of a route that a credit has opened, counted from 0. Each is
+-- paid for once and stays open as long as the route is kept.
+create table public.opened_stretches (
+  route_id uuid not null references public.routes (id) on delete cascade,
+  stretch integer not null check (stretch >= 0),
+  opened_at timestamptz not null default now(),
+  primary key (route_id, stretch)
 );
 
 -- Orders outlive the account: sales records have to be kept for bookkeeping.
@@ -75,7 +85,7 @@ create table public.credit_ledger (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
   delta integer not null check (delta <> 0),
-  reason text not null check (reason in ('welcome', 'purchase', 'unlock', 'refund')),
+  reason text not null check (reason in ('welcome', 'purchase', 'open', 'refund')),
   route_id uuid references public.routes (id) on delete set null,
   order_id uuid references public.orders (id) on delete set null,
   created_at timestamptz not null default now()
@@ -87,16 +97,17 @@ create index credit_ledger_order_id on public.credit_ledger (order_id);
 -- Access. Supabase grants broad defaults, so start from nothing.
 alter table public.profiles enable row level security;
 alter table public.routes enable row level security;
+alter table public.opened_stretches enable row level security;
 alter table public.orders enable row level security;
 alter table public.credit_ledger enable row level security;
 
-revoke all on public.profiles, public.routes, public.orders, public.credit_ledger from public, anon, authenticated;
+revoke all on public.profiles, public.routes, public.opened_stretches, public.orders, public.credit_ledger from public, anon, authenticated;
 
-grant select on public.profiles, public.orders, public.credit_ledger to authenticated;
+grant select on public.profiles, public.opened_stretches, public.orders, public.credit_ledger to authenticated;
 grant select, delete on public.routes to authenticated;
--- No update, and no way to set user_id or unlocked_at.
+-- No update, and no way to set user_id.
 grant insert (name, fingerprint, stops, distance_m) on public.routes to authenticated;
-grant all on public.profiles, public.routes, public.orders, public.credit_ledger to service_role;
+grant all on public.profiles, public.routes, public.opened_stretches, public.orders, public.credit_ledger to service_role;
 
 create policy "read own profile" on public.profiles for select to authenticated
   using (id = (select auth.uid()));
@@ -106,71 +117,83 @@ create policy "add own routes" on public.routes for insert to authenticated
   with check (user_id = (select auth.uid()));
 create policy "delete own routes" on public.routes for delete to authenticated
   using (user_id = (select auth.uid()));
+create policy "read own opened stretches" on public.opened_stretches for select to authenticated
+  using (exists (select 1 from public.routes where id = route_id and user_id = (select auth.uid())));
 create policy "read own orders" on public.orders for select to authenticated
   using (user_id = (select auth.uid()));
 create policy "read own ledger" on public.credit_ledger for select to authenticated
   using (user_id = (select auth.uid()));
 
--- New logins get a profile and one free route.
+-- New logins get a profile and 50 free credits, enough for a marathon.
+create function public.add_profile(p_user_id uuid) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.profiles (id, credits, welcome_credits_left) values (p_user_id, 50, 50);
+  insert into public.credit_ledger (user_id, delta, reason) values (p_user_id, 50, 'welcome');
+$$;
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profiles (id, route_credits, welcome_credit_available) values (new.id, 1, true);
-  insert into public.credit_ledger (user_id, delta, reason) values (new.id, 1, 'welcome');
+  perform public.add_profile(new.id);
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+select public.add_profile(id) from auth.users;
 
-insert into public.profiles (id, route_credits, welcome_credit_available) select id, 1, true from auth.users;
-insert into public.credit_ledger (user_id, delta, reason) select id, 1, 'welcome' from auth.users;
-
--- Keeps one account from filling the database with unpaid routes.
-create function public.limit_locked_routes() returns trigger
+-- Keeps one account from filling the database.
+create function public.limit_routes() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   perform 1 from public.profiles where id = new.user_id for update;
-  if (select count(*) from public.routes where user_id = new.user_id and unlocked_at is null) >= 20 then
-    raise exception 'too_many_locked_routes' using errcode = 'P0001';
+  if (select count(*) from public.routes where user_id = new.user_id) >= 50 then
+    raise exception 'too_many_routes' using errcode = 'P0001';
   end if;
   return new;
 end $$;
-create trigger limit_locked_routes before insert on public.routes
-  for each row execute function public.limit_locked_routes();
+create trigger limit_routes before insert on public.routes
+  for each row execute function public.limit_routes();
 
--- Spends one credit. Calling it again for an unlocked route is free.
-create function public.unlock_route(p_route_id uuid) returns timestamptz
+-- Opens one kilometre for one credit and returns the credits left. Asking again
+-- for an open kilometre is free. The last stretch includes what is left over, so
+-- a 42.2 km route has 42 stretches.
+create function public.open_stretch(p_route_id uuid, p_stretch integer) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   v_user uuid := auth.uid();
-  v_credits integer;
-  v_welcome boolean;
+  v_profile public.profiles;
+  v_distance integer;
   v_order uuid;
-  v_unlocked timestamptz;
 begin
-  -- The profile lock makes simultaneous unlocks take turns.
-  select route_credits, welcome_credit_available into v_credits, v_welcome
-    from public.profiles where id = v_user for update;
+  -- The profile lock makes simultaneous spending take turns.
+  select * into v_profile from public.profiles where id = v_user for update;
   if not found then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
 
-  select unlocked_at into v_unlocked from public.routes
-    where id = p_route_id and user_id = v_user for update;
+  select distance_m into v_distance from public.routes
+    where id = p_route_id and user_id = v_user for key share;
   if not found then raise exception 'route_not_found' using errcode = 'P0001'; end if;
-  if v_unlocked is not null then return v_unlocked; end if;
-  if v_credits < 1 then raise exception 'no_credits' using errcode = 'P0001'; end if;
+  if p_stretch is null or p_stretch < 0 or p_stretch >= greatest(1, v_distance / 1000) then
+    raise exception 'no_such_stretch' using errcode = 'P0001';
+  end if;
 
-  -- Use the free credit first, then the oldest pack with credits remaining.
-  if not v_welcome then
+  if exists (select 1 from public.opened_stretches where route_id = p_route_id and stretch = p_stretch) then
+    return v_profile.credits;
+  end if;
+  if v_profile.credits < 1 then raise exception 'no_credits' using errcode = 'P0001'; end if;
+
+  -- Free credits first, then the oldest top-up with credits remaining.
+  if v_profile.welcome_credits_left = 0 then
     select id into strict v_order from public.orders
       where user_id = v_user and unspent_credits > 0
       order by credited_at, id limit 1;
     update public.orders set unspent_credits = unspent_credits - 1 where id = v_order;
   end if;
-  update public.profiles set route_credits = route_credits - 1, welcome_credit_available = false where id = v_user;
-  update public.routes set unlocked_at = now() where id = p_route_id returning unlocked_at into v_unlocked;
+  update public.profiles
+    set credits = credits - 1, welcome_credits_left = greatest(0, welcome_credits_left - 1)
+    where id = v_user;
+  insert into public.opened_stretches (route_id, stretch) values (p_route_id, p_stretch);
   insert into public.credit_ledger (user_id, delta, reason, route_id, order_id)
-    values (v_user, -1, 'unlock', p_route_id, v_order);
-  return v_unlocked;
+    values (v_user, -1, 'open', p_route_id, v_order);
+  return v_profile.credits - 1;
 end $$;
 
 -- Called by the Stripe webhook. Returns false when the session was already handled.
@@ -210,14 +233,14 @@ begin
   if v_order is null then return false; end if;
 
   if v_credited_at is not null then
-    update public.profiles set route_credits = route_credits + p_credits where id = v_user;
+    update public.profiles set credits = credits + p_credits where id = v_user;
     insert into public.credit_ledger (user_id, delta, reason, order_id) values (v_user, p_credits, 'purchase', v_order);
   end if;
   return true;
 end $$;
 
 -- Called by the Stripe webhook for full refunds. Takes back what is left of the
--- pack; routes that were already unlocked stay unlocked.
+-- pack; kilometres that were already opened stay open.
 create function public.refund_order(p_payment_intent text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -231,22 +254,22 @@ begin
   end if;
   if v_order.status = 'refunded' then return false; end if;
 
-  -- Unlocks, payments and account deletion also lock the profile before
-  -- changing an order. Reread the pack after waiting for an unlock.
+  -- Opening, payments and account deletion also lock the profile before
+  -- changing an order. Reread the pack after waiting for one.
   perform 1 from public.profiles where id = v_order.user_id for update;
   select * into v_order from public.orders where id = v_order.id;
   update public.orders set status = 'refunded', unspent_credits = 0 where id = v_order.id;
   if v_order.user_id is not null and v_order.unspent_credits > 0 then
-    update public.profiles set route_credits = route_credits - v_order.unspent_credits where id = v_order.user_id;
+    update public.profiles set credits = credits - v_order.unspent_credits where id = v_order.user_id;
     insert into public.credit_ledger (user_id, delta, reason, order_id)
       values (v_order.user_id, -v_order.unspent_credits, 'refund', v_order.id);
   end if;
   return true;
 end $$;
 
-revoke all on function public.handle_new_user(), public.limit_locked_routes() from public, anon, authenticated;
-revoke all on function public.unlock_route(uuid) from public, anon;
-grant execute on function public.unlock_route(uuid) to authenticated;
+revoke all on function public.add_profile(uuid), public.handle_new_user(), public.limit_routes() from public, anon, authenticated;
+revoke all on function public.open_stretch(uuid, integer) from public, anon;
+grant execute on function public.open_stretch(uuid, integer) to authenticated;
 revoke all on function public.fulfil_order(uuid, text, text, text, integer, integer, text) from public, anon, authenticated;
 revoke all on function public.refund_order(text) from public, anon, authenticated;
 grant execute on function public.fulfil_order(uuid, text, text, text, integer, integer, text) to service_role;

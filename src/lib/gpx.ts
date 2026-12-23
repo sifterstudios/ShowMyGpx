@@ -14,8 +14,6 @@ export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const BASE_SPACING = 25;
 const MAX_STOPS = 5000;
 const MAX_SEGMENTS = 2000;
-/** How much of a locked route can be tried. */
-export const PREVIEW_METRES = 500;
 
 /** An error whose message is written for the person who uploaded the file. */
 export class GpxError extends Error {}
@@ -76,8 +74,7 @@ export function toStops(lines: Point[][]): Stop[] {
     0,
   );
   if (length > 2_147_483_647) throw new GpxError('This route is too long. Split it into smaller files.');
-  const previewStops = Math.ceil(PREVIEW_METRES / BASE_SPACING);
-  const spacing = Math.max(BASE_SPACING, length / (MAX_STOPS - previewStops - 2 * lines.length));
+  const spacing = Math.max(BASE_SPACING, length / (MAX_STOPS - 2 * lines.length));
 
   const stops: Stop[] = [];
   let travelled = 0;
@@ -97,7 +94,7 @@ export function toStops(lines: Point[][]): Stop[] {
       while (next <= end) {
         const fraction = (next - travelled) / leg;
         add({ lat: from.lat + (to.lat - from.lat) * fraction, lon: wrapLongitude(from.lon + longitudeDelta * fraction) }, next);
-        next = next < PREVIEW_METRES ? Math.min(next + BASE_SPACING, PREVIEW_METRES) : next + spacing;
+        next += spacing;
       }
       travelled = end;
     }
@@ -125,3 +122,11 @@ export function pickStops(stops: Stop[], metres: number): number[] {
   if (picked[picked.length - 1] !== stops.length - 1) picked.push(stops.length - 1);
   return picked;
 }
+
+/**
+ * A credit opens one stretch: a kilometre, counted from 0. The last one includes
+ * what is left over, so a 42.2 km route has 42. open_stretch in the database
+ * counts the same way.
+ */
+export const stretchCount = (distanceM: number) => Math.max(1, Math.floor(distanceM / 1000));
+export const stretchAt = (metres: number, count: number) => Math.min(count - 1, Math.floor(metres / 1000));

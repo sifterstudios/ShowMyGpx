@@ -6,7 +6,7 @@ const local = localSupabase();
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
-  workers: 4,
+  workers: process.env.CI ? 4 : 6,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: { channel: 'chrome', baseURL: SITE_URL, trace: 'retain-on-failure' },
@@ -21,6 +21,7 @@ export default defineConfig({
       VITE_SUPABASE_URL: local.API_URL,
       VITE_SUPABASE_ANON_KEY: local.ANON_KEY,
       VITE_GOOGLE_MAPS_KEY: 'mocked',
+      VITE_MAPILLARY_TOKEN: 'mocked',
       VITE_OPERATOR: 'Example Operator',
       VITE_SUPPORT_EMAIL: 'support@example.com',
     },

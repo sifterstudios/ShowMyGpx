@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { ErrorNote, Loading } from '../components/Status';
 import { Uploader } from '../components/Uploader';
 import { Button } from '../components/ui/button';
 import { formatDistance } from '../lib/geo';
+import { stretchCount } from '../lib/gpx';
+import { countCredits } from '../lib/money';
 import { deleteRoute, getCredits, listRoutes, messageOf, type RouteSummary } from '../lib/supabase';
 
 export function RoutesPage() {
@@ -20,8 +22,8 @@ export function RoutesPage() {
   }, []);
 
   const remove = async (route: RouteSummary) => {
-    const warning = route.unlocked_at
-      ? `Delete "${route.name}"? You have unlocked it. Uploading it again later costs a new credit.`
+    const warning = route.opened > 0
+      ? `Delete "${route.name}"? You have opened ${route.opened} km of it. Opening them again later costs new credits.`
       : `Delete "${route.name}"?`;
     if (!window.confirm(warning)) return;
     setError(null);
@@ -39,8 +41,8 @@ export function RoutesPage() {
         <h1 className="text-2xl font-semibold">Your routes</h1>
         {credits !== null && (
           <p className="text-muted-foreground">
-            {credits} route {credits === 1 ? 'credit' : 'credits'} left.{' '}
-            <Link to="/pricing" className="text-primary underline underline-offset-4">Buy more</Link>
+            {countCredits(credits)} left.{' '}
+            <Link to="/pricing" className="text-primary underline underline-offset-4">Top up</Link>
           </p>
         )}
       </div>
@@ -49,7 +51,7 @@ export function RoutesPage() {
       {!routes && !error && <Loading />}
       {routes?.length === 0 && (
         <p className="text-muted-foreground">
-          No routes yet. Export a GPX file from Strava, Garmin Connect, Komoot or your race's website, then choose it above. Your first route is free.
+          No routes yet. Export a GPX file from Strava, Garmin Connect, Komoot or your race's website, then choose it above. Your free credits are enough for a marathon.
         </p>
       )}
       {routes && routes.length > 0 && (
@@ -58,9 +60,8 @@ export function RoutesPage() {
             <li key={route.id} className="flex items-center gap-2 pr-2">
               <Link to={`/routes/${route.id}`} className="min-w-0 flex-1 rounded-lg p-4 hover:bg-accent">
                 <span className="block truncate font-medium">{route.name}</span>
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  {formatDistance(route.distance_m)}
-                  {!route.unlocked_at && <span className="flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden /> Preview</span>}
+                <span className="text-sm text-muted-foreground">
+                  {formatDistance(route.distance_m)}, {route.opened} of {stretchCount(route.distance_m)} km opened
                 </span>
               </Link>
               <Button variant="ghost" size="icon" aria-label={`Delete ${route.name}`} onClick={() => remove(route)}><Trash2 className="h-4 w-4" /></Button>

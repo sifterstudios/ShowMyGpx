@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bearing, distance } from '../../src/lib/geo';
-import { fingerprint, parseGpx, pickStops, toStops } from '../../src/lib/gpx';
+import { fingerprint, parseGpx, pickStops, stretchAt, stretchCount, toStops } from '../../src/lib/gpx';
 
 const gpx = (body: string) => `<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">${body}</gpx>`;
 const pt = (lat: number, lon: number, tag = 'trkpt') => `<${tag} lat="${lat}" lon="${lon}"/>`;
@@ -61,7 +61,6 @@ describe('toStops', () => {
     const stops = toStops([[{ lat: 0, lon: 0 }, { lat: 30, lon: 0 }]]);
     expect(stops.length).toBeLessThanOrEqual(5001);
     expect(stops.at(-1)![0]).toBe(30);
-    expect(stops.findLast((stop) => stop[3] <= 500)?.[3]).toBe(500);
   });
   it('keeps stops near the antimeridian instead of crossing through Greenwich', () => {
     const stops = toStops([[{ lat: 0, lon: 179.99 }, { lat: 0, lon: -179.99 }]]);
@@ -79,6 +78,16 @@ describe('pickStops', () => {
     const picked = pickStops(stops, metres);
     expect(picked).toHaveLength(count);
     expect([picked[0], picked.at(-1)]).toEqual([0, stops.length - 1]);
+  });
+});
+
+describe('stretches', () => {
+  it.each([[300, 1], [1000, 1], [1999, 1], [21097, 21], [42195, 42], [250000, 250]])('%i m is %i', (metres, count) => {
+    expect(stretchCount(metres)).toBe(count);
+  });
+  it('puts leftover metres in the last one', () => {
+    expect([0, 999.9, 1000, 41999, 42195].map((m) => stretchAt(m, 42))).toEqual([0, 0, 1, 41, 41]);
+    expect(stretchAt(1000, 1)).toBe(0);
   });
 });
 

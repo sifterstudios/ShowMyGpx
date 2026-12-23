@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gpxFile, local, mailedLink, mockMaps, newEmail, PASSWORD, signedIn, signIn, upload } from '../support/browser.ts';
+import { admin, gpxFile, jumpToEnd, local, mailedLink, mockMaps, newEmail, openKm, PASSWORD, signedIn, signIn, upload } from '../support/browser.ts';
 import { paidSession, refundedCharge, sendEvent } from '../support/stripe.ts';
 
 // Story ids refer to docs/stories.md.
@@ -18,7 +18,7 @@ test('S1 a visitor signs up, confirms and lands on their routes', async ({ page 
   const email = newEmail();
   await page.goto('/');
   await noSidewaysScroll(page);
-  await page.getByRole('link', { name: 'Try your first route' }).click();
+  await page.getByRole('link', { name: 'Try it free' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -27,14 +27,14 @@ test('S1 a visitor signs up, confirms and lands on their routes', async ({ page 
   await signIn(page, email);
   await expect(page.getByRole('alert')).toContainText('Confirm your email address first');
   await page.goto(await mailedLink(email, /confirm/i));
-  await expect(page.getByText('1 route credit left')).toBeVisible();
+  await expect(page.getByText('50 credits left')).toBeVisible();
 });
 
 test('S1 a forgotten password can be replaced', async ({ page }) => {
   const { email } = await signedIn(page);
   await page.goto('/account');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('link', { name: 'Try your first route' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Try it free' })).toBeVisible();
   await signIn(page, email, 'wrong password');
   await expect(page.getByRole('alert')).toContainText("don't match");
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
@@ -47,54 +47,103 @@ test('S1 a forgotten password can be replaced', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Your routes' })).toBeVisible();
 });
 
-test('S2 S3 preview, gap in coverage, end of preview, unlock, whole route', async ({ page }) => {
+test('S2 S3 pays per kilometre looked at, with photos and gaps', async ({ page }) => {
   await signedIn(page);
   await upload(page);
   await expect(page.getByRole('heading', { name: 'Fjord half marathon' })).toBeVisible();
+  await expect(page.getByText('0 of 2 km opened. 50 credits left.')).toBeVisible();
+  await noSidewaysScroll(page);
+  // Nothing is shown, billed by Google or charged until the person says so.
+  await expect(page.getByRole('heading', { name: 'Look around from 0 m to 1.0 km' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { made: number }).made)).toBe(0);
+  await openKm(page);
   await expect(page.getByText('Simulated Street View at 60.0000')).toBeVisible();
   await expect(page.getByTestId('panorama')).toHaveAttribute('data-click-to-go', 'false');
-  await noSidewaysScroll(page);
+  await expect(page.getByText('1 of 2 km opened. 49 credits left.')).toBeVisible();
 
+  // Google has nothing at 200 m, but a Mapillary user does, and gets the credit.
   const next = page.getByRole('button', { name: 'Next stop' });
   for (let i = 0; i < 4; i++) await next.click();
-  await expect(page.getByText('No Street View here')).toBeVisible();
-  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('heading', { name: "That's the end of the preview" })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'photographed by trail_walker' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mapillary' })).toHaveAttribute('href', /pKey=123/);
+  await expect(page.getByRole('link', { name: 'CC BY-SA' })).toBeVisible();
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByText('No images here')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Unlock for 1 credit' }).click();
-  await expect(page.getByRole('region', { name: 'Unlock this route' })).toHaveCount(0);
-  await page.getByRole('slider').focus();
-  await page.keyboard.press('End');
+  // The end costs one more credit; nothing in between does.
+  await jumpToEnd(page);
+  await expect(page.getByRole('heading', { name: 'Look around from 1.0 km to 2.3 km' })).toBeVisible();
+  await expect(page.getByText('49 credits left')).toBeVisible();
+  await openKm(page);
   await expect(page.getByText('Simulated Street View at 60.0200')).toBeVisible();
+  await expect(page.getByText('2 of 2 km opened. 48 credits left.')).toBeVisible();
   await expect(next).toBeDisabled();
   // Google bills per panorama object: one, however far we travel.
   expect(await page.evaluate(() => (window as unknown as { made: number }).made)).toBe(1);
 
-  // The same file opens the unlocked route instead of charging again.
+  // The same file opens the same route with everything still open.
   const url = page.url();
   await page.getByRole('link', { name: 'All routes' }).click();
-  await expect(page.getByText('0 route credits left')).toBeVisible();
+  await expect(page.getByText('2 of 2 km opened')).toBeVisible();
   await upload(page);
   await expect(page).toHaveURL(url);
+  await expect(page.getByText('Simulated Street View at 60.0000')).toBeVisible();
 });
 
-test('S2 play moves along the route and pause holds it', async ({ page }) => {
+test('S3 places without images never ask for a credit', async ({ page }) => {
+  await signedIn(page);
+  await upload(page);
+  await expect(page.getByRole('button', { name: 'Open for 1 credit' })).toBeVisible();
+  for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByText('No images here')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open for 1 credit' })).toHaveCount(0);
+  await expect(page.getByText('50 credits left')).toBeVisible();
+});
+
+test('S3 opening along the way needs agreement and never applies to jumps', async ({ page }) => {
+  await signedIn(page);
+  await upload(page);
+  await page.getByRole('checkbox', { name: /Use 1 credit for each new km/ }).check();
+  await openKm(page);
+  await expect(page.getByText('49 credits left')).toBeVisible();
+  await jumpToEnd(page);
+  await expect(page.getByRole('button', { name: 'Open for 1 credit' })).toBeVisible();
+  await expect(page.getByText('49 credits left')).toBeVisible();
+  await page.getByRole('button', { name: 'Previous stop' }).click();
+  await expect(page.getByText('2 of 2 km opened. 48 credits left.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ask me each time' }).click();
+  await expect(page.getByRole('button', { name: 'Ask me each time' })).toHaveCount(0);
+});
+
+test('S3 running out of credits leads to a top-up', async ({ page }) => {
+  const { id } = await signedIn(page);
+  await admin.from('profiles').update({ credits: 0, welcome_credits_left: 0 }).eq('id', id);
+  await upload(page);
+  await expect(page.getByText('You have no credits left.')).toBeVisible();
+  await page.getByRole('link', { name: 'Top up credits' }).click();
+  await expect(page.getByRole('heading', { name: 'Pay for the kilometres you look at' })).toBeVisible();
+});
+
+test('S2 play waits for the kilometre, moves along and pauses', async ({ page }) => {
   await signedIn(page);
   await upload(page);
   await page.getByRole('button', { name: 'Play' }).click();
+  await openKm(page);
   await expect(page.getByText('50 m of')).toBeVisible();
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
-test('S2 Street View failing to load can be retried in place', async ({ page }) => {
+test('S2 images failing to load can be retried in place without paying', async ({ page }) => {
   await signedIn(page);
   await page.route('https://maps.googleapis.com/**', (r) => r.abort());
   await upload(page);
-  await expect(page.getByText("Street View didn't load")).toBeVisible();
+  await expect(page.getByText("The image didn't load")).toBeVisible();
+  await expect(page.getByText('50 credits left')).toBeVisible();
   await page.unroute('https://maps.googleapis.com/**');
   await mockMaps(page);
   await page.getByRole('button', { name: 'Try again' }).click();
+  await openKm(page);
   await expect(page.getByText('Simulated Street View at')).toBeVisible();
 });
 
@@ -108,7 +157,7 @@ test('S2 a bad file is explained and another can be chosen', async ({ page }) =>
 
 test('S4 buying credits: slow confirmation, then credits', async ({ page }) => {
   const { id } = await signedIn(page);
-  const session = paidSession(id, 'five', 1499);
+  const session = paidSession(id, 'small', 500);
   let asked: unknown;
   await page.route('**/functions/v1/create-checkout', (r) => {
     asked = r.request().postDataJSON();
@@ -116,29 +165,29 @@ test('S4 buying credits: slow confirmation, then credits', async ({ page }) => {
   });
   await page.goto('/pricing');
   await noSidewaysScroll(page);
-  await page.getByRole('button', { name: 'Buy five routes' }).click();
+  await page.getByRole('button', { name: 'Buy 50 credits' }).click();
   await expect(page.getByText('Confirming your payment')).toBeVisible();
-  expect(asked).toEqual({ pack: 'five' });
+  expect(asked).toEqual({ pack: 'small' });
   await sendEvent(local.API_URL, 'checkout.session.completed', session);
-  await expect(page.getByText('5 route credits were added to your account for $14.99')).toBeVisible();
+  await expect(page.getByText('50 credits added to your account for $5.00')).toBeVisible();
   await page.goto('/account');
-  await expect(page.getByText('6 route credits left')).toBeVisible();
+  await expect(page.getByText('100 credits left')).toBeVisible();
 });
 
 test('S4 changing Checkout sessions clears old results and reports a refund', async ({ page }) => {
   const { id } = await signedIn(page);
-  const first = paidSession(id, 'five', 1499);
-  const second = paidSession(id, 'single', 499);
+  const first = paidSession(id, 'small', 500);
+  const second = paidSession(id, 'medium', 1000);
   await sendEvent(local.API_URL, 'checkout.session.completed', first);
   await page.goto(`/success?session_id=${first.id}`);
-  await expect(page.getByText('5 route credits were added', { exact: false })).toBeVisible();
+  await expect(page.getByText('50 credits added', { exact: false })).toBeVisible();
 
   await page.evaluate((url) => {
     history.pushState(null, '', url);
     dispatchEvent(new PopStateEvent('popstate'));
   }, `/success?session_id=${second.id}`);
   await expect(page.getByText('Confirming your payment')).toBeVisible();
-  await expect(page.getByText('5 route credits were added', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('50 credits added', { exact: false })).toHaveCount(0);
 
   await sendEvent(local.API_URL, 'charge.refunded', refundedCharge(second));
   await sendEvent(local.API_URL, 'checkout.session.completed', second);
@@ -149,18 +198,18 @@ test('S4 a checkout that cannot start says so', async ({ page }) => {
   await signedIn(page);
   await page.route('**/functions/v1/create-checkout', (r) => r.fulfill({ status: 500, json: { error: 'server_error' } }));
   await page.goto('/pricing');
-  await page.getByRole('button', { name: 'Buy one route' }).click();
+  await page.getByRole('button', { name: 'Buy 50 credits' }).click();
   await expect(page.getByRole('alert')).toContainText("You haven't been charged");
-  await expect(page.getByRole('button', { name: 'Buy one route' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Buy 50 credits' })).toBeEnabled();
 });
 
 test('S5 deleting the account signs out for good', async ({ page }) => {
   const { email } = await signedIn(page);
   await page.goto('/account');
   await page.route('**/auth/v1/logout?**', (route) => route.abort());
-  page.once('dialog', (d) => { expect(d.message()).toContain('lose 1 unused credit'); void d.accept(); });
+  page.once('dialog', (d) => { expect(d.message()).toContain('lose 50 credits'); void d.accept(); });
   await page.getByRole('button', { name: 'Delete account' }).click();
-  await expect(page.getByRole('link', { name: 'Try your first route' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Try it free' })).toBeVisible();
   await signIn(page, email);
   await expect(page.getByRole('alert')).toContainText("don't match");
 });

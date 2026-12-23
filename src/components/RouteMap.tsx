@@ -9,12 +9,12 @@ import type { Stop } from '../lib/gpx';
 interface Props {
   stops: Stop[];
   currentIndex: number;
-  /** Index of the last stop that can be visited; the rest is drawn faded. */
-  openUntil: number;
+  /** Pairs of first and last stop index that have been opened. */
+  opened: [number, number][];
   onPick: (index: number) => void;
 }
 
-export function RouteMap({ stops, currentIndex, openUntil, onPick }: Props) {
+export function RouteMap({ stops, currentIndex, opened, onPick }: Props) {
   const line = useMemo(() => {
     let previous = stops[0][1];
     return stops.map(([lat, lon]): LatLngTuple => {
@@ -38,7 +38,7 @@ export function RouteMap({ stops, currentIndex, openUntil, onPick }: Props) {
     <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full" keyboard={false}>
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
       <Polyline positions={line} pathOptions={{ color: '#64748b', weight: 4 }} />
-      <Polyline positions={line.slice(0, openUntil + 1)} pathOptions={{ color: '#2563eb', weight: 5 }} />
+      <Polyline positions={opened.map(([from, to]) => line.slice(from, to + 1))} pathOptions={{ color: '#2563eb', weight: 5 }} />
       {/* Wide invisible line, so a finger can hit the route. */}
       <Polyline positions={line} pathOptions={{ opacity: 0, weight: 30 }} eventHandlers={{ click: pick }} />
       <CircleMarker center={current} radius={9} interactive={false}

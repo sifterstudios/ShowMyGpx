@@ -4,7 +4,7 @@ Complete these steps before opening the service to paying customers. Each needs 
 
 ## 1. Decide
 
-- [ ] Prices in `supabase/functions/_shared/packs.ts`: $4.99, $14.99 and $34.99 are proposals.
+- [ ] Prices in `supabase/functions/_shared/packs.ts`: 50 credits for $5, 110 for $10 and 250 for $20. One credit opens 1 km and new accounts get 50. The owner chose $0.10 with discounts on 23 December 2026; the discount sizes are proposals.
 - [ ] Read the terms and privacy pages (`src/pages/LegalPages.tsx`). They are drafts and haven't been checked by a lawyer.
 - [ ] VAT. Selling digital services to consumers can require registration at home and in the EU. Ask an accountant. Prices are sent to Stripe as tax-inclusive; set `STRIPE_TAX=true` once Stripe Tax is set up.
 
@@ -15,7 +15,13 @@ Complete these steps before opening the service to paying customers. Each needs 
 - [ ] Set a daily quota for Street View panoramas and a budget alert.
 - [ ] Travel one route of 100+ stops, then check the billing report the next day. Google says each panorama *created* is billed, and the site creates one per visit. If moving it is billed too, revisit the prices.
 
-## 3. Supabase
+## 3. Mapillary
+
+- [ ] Write to support@mapillary.com, describe the product and ask them to confirm that showing photos in a paid service is fine. Their [terms](https://www.mapillary.com/terms) allow commercial use for listed purposes and rule out mere redistribution. Leave `VITE_MAPILLARY_TOKEN` empty until they answer: the site then works with Google only, and the landing, terms and privacy pages need their Mapillary sentences removed.
+- [ ] Register an application and use its client token. It is visible in the page. Never use the client secret.
+- [ ] Try three real routes, at least one on trails. Check that photos appear, are the right way up and face along the route. This has only been tested with made-up photos.
+
+## 4. Supabase
 
 - [ ] Back up, then `npx supabase link` and `npx supabase db push`. **This drops the July 2025 prototype tables.** Check `npx supabase migration list --linked` against the hosted schema before pushing. If the three older changes are already present but absent from migration history, mark only those confirmed versions as applied with `npx supabase migration repair --status applied 20250717131153 20250717181306 20250717182026`.
 - [ ] Set the function secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `SITE_URL`, then `npx supabase functions deploy`. Delete the old `stripe-checkout` function.
@@ -23,20 +29,20 @@ Complete these steps before opening the service to paying customers. Each needs 
 - [ ] Auth: connect an email provider. Supabase's built-in sender is for testing and allows only a few emails an hour.
 - [ ] Use a paid plan. Free projects are paused when idle.
 
-## 4. Stripe
+## 5. Stripe
 
 - [ ] Webhook to `<supabase url>/functions/v1/stripe-webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`.
 - [ ] Turn on email receipts, and set the business name and support address.
 - [ ] In test mode: buy with card 4242 4242 4242 4242, refund it, and check the credits both times. Then switch to live keys and repeat with a real card.
 
-## 5. Hosting
+## 6. Hosting
 
 - [ ] Create the Vercel project, set the variables in `.env.example`, and connect the domain. Production builds stop if a required variable is missing.
 - [ ] Set up an uptime check on the site and an alert for failed Stripe webhooks.
 
 ## Running it
 
-- **Refund:** refund the full payment in Stripe. The free credit is used first, then paid credits from the oldest pack with credits left. A full refund takes back only the credits left in that pack. Partial refunds don't change credits.
+- **Refund:** refund the full payment in Stripe. Free credits are used first, then paid credits from the oldest top-up with credits left. A full refund takes back only the credits left in that top-up. Partial refunds don't change credits.
 - **Failed or canceled refund, or chargeback:** reconcile Stripe with the order and credit ledger. These events do not change credits automatically. Any correction must keep the order, credit balance and ledger consistent.
 - **Paid after deleting the account:** the order is saved with no user. Find undelivered payments with `select * from orders where user_id is null and status = 'paid' and credited_at is null` and refund them.
 - **Map tiles:** OpenStreetMap's own servers make no uptime promise. Set `VITE_TILE_URL` to a paid provider as traffic grows, and update the privacy page.

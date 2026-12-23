@@ -52,7 +52,7 @@
     - Function to deduct credits safely
     - Function to add credits from purchases
     - Function to get user credit balance
-</*/
+*/
 
 -- Create user_profiles table
 CREATE TABLE IF NOT EXISTS user_profiles (

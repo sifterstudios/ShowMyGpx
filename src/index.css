@@ -47,6 +47,9 @@
     line-height: 0.9;
     padding-bottom: 0.12em;
     opacity: 0.94;
+    -webkit-text-stroke: 0.025em theme('colors.ink.DEFAULT');
+    paint-order: stroke fill;
+    text-shadow: 0 0.04em 0.08em theme('colors.ink.DEFAULT');
     transform: rotateX(56deg) scaleY(2.2);
     transform-origin: 50% 100%;
   }
@@ -58,6 +61,7 @@
 .leaflet-container .leaflet-control-attribution.leaflet-control-attribution { @apply px-2 text-xs; }
 .leaflet-container .leaflet-bar.leaflet-bar { @apply overflow-hidden rounded border-2 border-tar; }
 .leaflet-container .leaflet-bar.leaflet-bar a { @apply h-11 w-11 text-ink; line-height: 2.75rem; }
+.leaflet-bar a:focus-visible, .leaflet-container:focus-visible { outline-offset: -3px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

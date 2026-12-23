@@ -6,7 +6,7 @@ const longest = (lines: string[]) => Math.max(...lines.map((line) => line.length
 export function Painted({ lines, as: Tag = 'p', fresh }: { lines: string[]; as?: 'p' | 'h1'; fresh?: boolean }) {
   return (
     <div className="paint" style={{ '--len': longest(lines) } as CSSProperties}>
-      <Tag key={lines.join()} className={fresh ? 'animate-lay' : ''}>
+      <Tag key={lines.join()} className={fresh ? 'animate-lay' : ''} aria-hidden={Tag === 'p' || undefined}>
         {lines.map((line, i) => <span key={line} className="block">{line}{i < lines.length - 1 && ' '}</span>)}
       </Tag>
     </div>

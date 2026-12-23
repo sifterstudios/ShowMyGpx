@@ -19,7 +19,7 @@ export function RoadDemo() {
 
   return (
     <section aria-label="Try the road">
-      <div className="paint-box relative h-[41svh] min-h-72 overflow-hidden bg-tar sm:h-[62svh] sm:min-h-96">
+      <div className="paint-box relative h-[36svh] min-h-56 overflow-hidden bg-tar min-[376px]:h-[41svh] min-[376px]:min-h-72 sm:h-[min(62svh,calc(100svh-17rem))]">
         {DEMO_STOPS.map((_, n) => n <= loaded && (
           <img key={n} src={frame(n, 1800)} srcSet={`${frame(n, 900)} 900w, ${frame(n, 1800)} 1800w`} sizes="100vw" alt="" fetchPriority={n === 0 ? 'high' : 'low'}
             className={`absolute inset-0 h-full w-full object-cover object-[50%_90%] sm:object-[50%_80%] transition-opacity duration-300 ${n === at ? 'opacity-100' : 'opacity-0'}`} />
@@ -37,16 +37,16 @@ export function RoadDemo() {
         </svg>
       </div>
       <div className="on-tar bg-tar px-4 pb-2.5 pt-3 text-white sm:px-8">
-        <div className="grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-2 md:grid-cols-[auto_1fr_auto]">
-          <p className="font-extrabold tabular-nums md:min-w-44" aria-live="polite">Kilometre {at + 1} of {DEMO_STOPS.length}<span className="sr-only">. {at > 0 && DEMO_STOPS[at].words.join(' ')}</span></p>
-          <div className="order-3 col-span-2 flex md:order-none md:col-span-1">
+        <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[auto_1fr_auto] lg:gap-x-8">
+          <p className="font-extrabold tabular-nums lg:min-w-44" aria-live="polite">Kilometre {at + 1} of {DEMO_STOPS.length}<span className="sr-only">. {at > 0 && DEMO_STOPS[at].words.join(' ')}</span></p>
+          <div className="order-3 col-span-2 grid grid-cols-7 min-[376px]:grid-cols-[repeat(14,minmax(0,1fr))] lg:order-none lg:col-span-1">
             {DEMO_STOPS.map((_, n) => (
-              <button key={n} type="button" aria-label={`Go to kilometre ${n + 1}`} aria-current={n === at ? 'step' : undefined} onClick={() => go(n)} className="group flex h-11 flex-1 items-center px-0.5 sm:px-1">
+              <button key={n} type="button" aria-label={`Go to kilometre ${n + 1}`} aria-current={n === at ? 'step' : undefined} onClick={() => go(n)} className="group flex h-10 items-center px-0.5 sm:h-11 sm:px-1">
                 <span className={`w-full rounded-sm transition-[height] ${n === at ? 'h-6 bg-line' : n < at ? 'h-3 bg-line' : 'h-3 ring-2 ring-inset ring-white/60 group-hover:bg-white/40'}`} />
               </button>
             ))}
           </div>
-          <Button className="min-w-44 bg-white hover:bg-chalk" onClick={() => go(last ? 0 : at + 1)}>{last ? 'Back to the top' : 'Next kilometre'}</Button>
+          <Button className="bg-white px-4 hover:bg-chalk min-[376px]:min-w-44" onClick={() => go(last ? 0 : at + 1)}>{last ? 'Back to km 1' : 'Next kilometre'}</Button>
         </div>
         <p className="mt-0.5 text-sm leading-snug text-white/90"><DemoCredit>Furka to Grimsel. </DemoCredit> Your route uses Google Street View.</p>
       </div>

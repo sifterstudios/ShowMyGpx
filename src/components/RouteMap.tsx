@@ -35,7 +35,7 @@ export function RouteMap({ stops, currentIndex, opened, onPick }: Props) {
   };
 
   return (
-    <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full" keyboard={false}>
+    <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full">
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
       {/* Same marks as the dashes: tarmac is the route, and an open part is wider with a yellow middle. */}
       <Polyline positions={line} pathOptions={{ color: '#fff', weight: 11 }} />
@@ -66,7 +66,9 @@ function FollowSize() {
 function KeepInView({ stop: [lat, lon] }: { stop: LatLngTuple }) {
   const map = useMap();
   useEffect(() => {
-    if (!map.getBounds().pad(-0.1).contains([lat, lon])) map.panTo([lat, lon]);
+    if (!map.getBounds().pad(-0.1).contains([lat, lon])) {
+      map.panTo([lat, lon], { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    }
   }, [map, lat, lon]);
   return null;
 }

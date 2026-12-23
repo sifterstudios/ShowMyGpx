@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 // The extra top padding centres Overpass, which sits high in its line box.
 const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded font-extrabold leading-none transition-colors disabled:pointer-events-none disabled:opacity-60',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded font-extrabold leading-none transition-colors disabled:pointer-events-none disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60',
   {
     variants: {
       variant: {

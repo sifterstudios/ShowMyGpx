@@ -76,6 +76,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   const stop = stops[index];
   const { imagery, retry } = useImagery(stop);
   const [shown, setShown] = useState<GoogleImagery | null>(null);
+  const sliderThumb = useRef<HTMLSpanElement>(null);
 
   const [credits, setCredits] = useState(startCredits);
   const [opened, setOpened] = useState(() => new Set(route.opened));
@@ -97,13 +98,15 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   const needsCredit = hasImage && !isOpen;
 
   const busy = useRef(false);
-  const open = useCallback(async (which: number, requested: Position) => {
+  const open = useCallback(async (which: number, requested: Position, onOpened?: () => void) => {
     if (busy.current || currentPosition.current !== requested) return;
     busy.current = true;
     setOpening(true);
     setError(null);
     try {
-      setCredits(await openStretch(route.id, which));
+      const balance = await openStretch(route.id, which);
+      onOpened?.();
+      setCredits(balance);
       setOpened((all) => new Set(all).add(which));
     } catch (e) {
       setError(messageOf(e));
@@ -166,7 +169,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
     const onKey = (e: KeyboardEvent) => {
       // The slider, the spacing menu and Google's viewer have their own arrow keys.
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if ((e.target as Element).closest?.('select, input, [role=slider], [data-testid=panorama]')) return;
+      if ((e.target as Element).closest?.('select, input, [role=slider], [data-testid=panorama], .leaflet-container')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         step(e.key === 'ArrowRight' ? 1 : -1);
@@ -192,7 +195,13 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
       {error && <div className="mb-5"><ErrorNote>{error}</ErrorNote></div>}
       {credits > 0 ? (
         <>
-          <Button size="lg" disabled={opening} onClick={() => void open(stretch, position)}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
+          <Button size="lg" aria-disabled={opening} onClick={(e) => {
+            const button = e.currentTarget;
+            const keyboard = e.detail === 0;
+            void open(stretch, position, () => {
+              if (keyboard && currentPosition.current === position && document.activeElement === button) sliderThumb.current?.focus();
+            });
+          }}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
           <label className="mx-auto mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-left text-base">
             <input type="checkbox" className="h-6 w-6 shrink-0" checked={keepOpening} onChange={(e) => setConsent(e.target.checked)} />
             Use 1 credit for each new km as I step or play
@@ -203,26 +212,29 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
   );
 
   return (
-    <div className="flex flex-col lg:h-[calc(100svh-4rem)] lg:min-h-[36rem]">
+    <div className="flex flex-col lg:h-[calc(100svh-4rem)] lg:min-h-[32rem]">
       {/* On wide screens this sits in the site header's row, so the picture gets the height. */}
       <div className="flex items-center gap-x-3 px-4 pb-2.5 sm:px-8 lg:absolute lg:inset-x-64 lg:top-0 lg:h-16 lg:p-0">
-        <Link to="/" className="-ml-2 flex h-11 shrink-0 items-center gap-1 rounded pl-1 pr-2 font-bold hover:bg-chalk">
+        <Link to="/" className="-ml-2 flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded px-2 font-bold hover:bg-chalk">
           <ChevronLeft className="h-5 w-5" strokeWidth={3} aria-hidden /><span className="sr-only pt-0.5 sm:not-sr-only">All routes</span>
         </Link>
         <div className="min-w-0 flex-1 items-baseline gap-x-5 xl:flex">
           <h1 title={route.name} className="line-clamp-2 break-words lg:line-clamp-1 text-xl font-black leading-tight tracking-tight">{route.name}</h1>
-          <p className="shrink-0 text-base text-ink-soft">{opened.size} of {count} km opened. {countCredits(credits)} left.</p>
+          <p className="shrink-0 text-base text-ink-soft" aria-live="polite">{opened.size} of {count} km opened. {countCredits(credits)} left.</p>
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27%)] lg:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27%)] lg:grid-rows-[minmax(0,1fr)_auto]">
         <div className="h-[46svh] min-h-80 lg:h-auto lg:min-h-0">
-          <StopImage imagery={imagery} heading={stop[2]} gate={gate} shown={shown} onShown={setShown} onRetry={retryImage} />
+          <StopImage imagery={imagery} heading={stop[2]} gate={gate} shown={shown} onShown={setShown} onRetry={(e) => {
+            if (e.detail === 0) sliderThumb.current?.focus();
+            retryImage();
+          }} />
         </div>
         <div className="on-tar bg-tar px-4 pb-4 pt-2 text-white sm:px-8 lg:col-span-2 lg:row-start-2 lg:pt-3">
-          <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-8">
-            <div className="order-1 col-span-3 lg:order-2 lg:col-span-1">
-              <Slider aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-8">
+            <div className="order-1 col-span-2 lg:order-2 lg:col-span-1">
+              <Slider thumbRef={sliderThumb} aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
                 value={[index]} max={stops.length - 1} step={1} onValueChange={([i]) => jumpTo(i)}>
                 <KmDashes count={count} bounds={bounds} lastIndex={stops.length - 1} opened={opened} />
               </Slider>
@@ -234,25 +246,30 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
               </Button>
               <Button variant="onTar" size="icon" className="w-11 sm:w-12" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight strokeWidth={3} /></Button>
             </div>
-            <p className="order-3 whitespace-nowrap text-right font-extrabold leading-tight tabular-nums lg:min-w-24 max-[359px]:order-5 max-[359px]:col-span-3 max-[359px]:text-left">
-              {formatDistance(stop[3])} <span className="text-base font-medium min-[360px]:block">of {formatDistance(total)}</span>
-            </p>
-            <label className="order-4 flex items-center gap-2 text-base max-[359px]:col-start-3">
-              <span className="sr-only sm:not-sr-only">Step</span>
-              <select value={spacing} onChange={(e) => setSpacing(Number(e.target.value))}
-                className="h-12 cursor-pointer rounded bg-tar-light px-1 text-base sm:px-2 font-bold text-white">
-                {spacings.map((s) => <option key={s} value={s}>{s} m</option>)}
-              </select>
-            </label>
+            <div className="order-3 flex min-w-0 flex-wrap items-center justify-end gap-2 lg:contents">
+              <p className="order-3 break-words text-right font-extrabold leading-tight tabular-nums lg:min-w-24">
+                {formatDistance(stop[3])} <span className="block text-base font-medium">of {formatDistance(total)}</span>
+              </p>
+              <label className="order-4 flex min-w-0 items-center gap-2 text-base">
+                <span className="sr-only sm:not-sr-only">Step</span>
+                <select value={spacing} onChange={(e) => setSpacing(Number(e.target.value))}
+                  className="h-12 min-w-0 max-w-full cursor-pointer rounded bg-tar-light px-1 text-base font-bold text-white sm:px-2">
+                  {spacings.map((s) => <option key={s} value={s}>{s} m</option>)}
+                </select>
+              </label>
+            </div>
           </div>
           {keepOpening && (
             <p className="mt-2 flex flex-wrap items-center gap-x-4 text-base">
               Using 1 credit for each new km as you step or play.
-              <button type="button" className="min-h-11 font-bold text-line underline underline-offset-4" onClick={() => setConsent(false)}>Ask me each time</button>
+              <button type="button" className="min-h-11 font-bold text-line underline underline-offset-4" onClick={(e) => {
+                if (e.detail === 0) sliderThumb.current?.focus();
+                setConsent(false);
+              }}>Ask me each time</button>
             </p>
           )}
         </div>
-        <div className="h-72 lg:col-start-2 lg:row-start-1 lg:h-auto">
+        <div role="region" aria-label="Route map" className="h-72 lg:col-start-2 lg:row-start-1 lg:h-auto">
           <RouteMap stops={stops} currentIndex={index} opened={openLines} onPick={jumpTo} />
         </div>
       </div>

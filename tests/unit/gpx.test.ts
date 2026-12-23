@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bearing, distance } from '../../src/lib/geo';
-import { fingerprint, parseGpx, pickStops, stretchAt, stretchCount, toStops } from '../../src/lib/gpx';
+import { fingerprint, parseGpx, pickStops, stretchAt, stretchBounds, stretchCount, toStops, type Stop } from '../../src/lib/gpx';
 
 const gpx = (body: string) => `<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">${body}</gpx>`;
 const pt = (lat: number, lon: number, tag = 'trkpt') => `<${tag} lat="${lat}" lon="${lon}"/>`;
@@ -88,6 +88,20 @@ describe('stretches', () => {
   it('puts leftover metres in the last one', () => {
     expect([0, 999.9, 1000, 41999, 42195].map((m) => stretchAt(m, 42))).toEqual([0, 0, 1, 41, 41]);
     expect(stretchAt(1000, 1)).toBe(0);
+  });
+  it('uses both endpoints for a route shorter than a kilometre', () => {
+    const stops: Stop[] = [[60, 10, 0, 0], [60.0001, 10, 0, 11.1]];
+    expect([...stretchBounds(stops, 1)]).toEqual([[0, [0, 1]]]);
+  });
+  it('keeps segment boundaries and merges the leftover metres into the last range', () => {
+    const far = [{ lat: 61, lon: 10 }, { lat: 61.01, lon: 10 }];
+    const stops = toStops([[start, north], far]);
+    const next = stops.findIndex((stop) => stop[3] >= 1000);
+    expect([...stretchBounds(stops, 2)]).toEqual([[0, [0, next]], [1, [next, stops.length - 1]]]);
+  });
+  it('keeps bounds sparse when a long route has unsampled kilometres', () => {
+    const stops: Stop[] = [[0, 0, 0, 0], [0.03, 0, 0, 3300], [0.06, 0, 0, 6600]];
+    expect([...stretchBounds(stops, 2_000_000)]).toEqual([[0, [0, 1]], [3, [1, 2]], [6, [2, 2]]]);
   });
 });
 

@@ -1,6 +1,8 @@
 interface Props {
-  /** Where each kilometre starts and ends, as shares of the whole route. */
-  kilometres: [from: number, to: number][];
+  count: number;
+  /** Stop ranges for kilometres that contain sampled stops. */
+  bounds: ReadonlyMap<number, [from: number, to: number]>;
+  lastIndex: number;
   opened: Set<number>;
 }
 
@@ -8,21 +10,26 @@ interface Props {
 const MAX_DASHES = 60;
 
 /** The centre line: one dash per kilometre. Solid yellow is open, an outline isn't yet. */
-export function KmDashes({ kilometres, opened }: Props) {
-  if (kilometres.length > MAX_DASHES) {
+export function KmDashes({ count, bounds, lastIndex, opened }: Props) {
+  const segments = [...bounds].filter(([n]) => count <= MAX_DASHES || opened.has(n));
+  const position = (from: number, to: number) => ({
+    left: `${from / lastIndex * 100}%`,
+    width: `${(to - from) / lastIndex * 100}%`,
+  });
+  if (count > MAX_DASHES) {
     return (
       <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm ring-2 ring-inset ring-white/60" aria-hidden>
-        {kilometres.map(([from, to], n) => opened.has(n) && (
-          <span key={n} className="absolute inset-y-0 min-w-0.5 bg-line" style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }} />
+        {segments.map(([n, [from, to]]) => (
+          <span key={n} className="absolute inset-y-0 bg-line" style={position(from, to)} />
         ))}
       </div>
     );
   }
   return (
     <div className="absolute inset-0" aria-hidden>
-      {kilometres.map(([from, to], n) => (
-        <span key={n} className="absolute top-1/2 h-3 -translate-y-1/2 px-px sm:px-[3px]" style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}>
-          <span className={`block h-full rounded-sm ${opened.has(n) ? 'bg-line' : 'ring-2 ring-inset ring-white/60'}`} />
+      {segments.map(([n, [from, to]]) => (
+        <span key={n} className="absolute top-1/2 h-3 -translate-y-1/2 px-px" style={position(from, to)}>
+          <span className={`block h-full rounded-sm ${opened.has(n) ? 'bg-line' : 'ring-1 ring-inset ring-white/60'}`} />
         </span>
       ))}
     </div>

@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button';
 import { Slider } from '../components/ui/slider';
 import { useImagery, type GoogleImagery } from '../hooks/useImagery';
 import { formatDistance } from '../lib/geo';
-import { BASE_SPACING, pickStops, stretchAt, stretchCount } from '../lib/gpx';
+import { BASE_SPACING, pickStops, stretchAt, stretchBounds, stretchCount } from '../lib/gpx';
 import { countCredits } from '../lib/money';
 import { getCredits, getRoute, messageOf, openStretch, type SavedRoute } from '../lib/supabase';
 import { NotFoundPage } from './NotFoundPage';
@@ -176,17 +176,11 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
     return () => window.removeEventListener('keydown', onKey);
   }, [step]);
 
-  /** First stop of each kilometre and of the one after it, so lines and dashes have no gaps. */
-  const bounds = useMemo(() => {
-    const last = stops.length - 1;
-    const first = Array.from({ length: count }, (_, n) => stops.findIndex((s) => stretchAt(s[3], count) >= n));
-    return first.map((from, n): [number, number] => [from, n + 1 < count ? first[n + 1] : last]);
-  }, [stops, count]);
-  const kilometres = useMemo(
-    () => bounds.map(([from, to]): [number, number] => [from / (stops.length - 1), to / (stops.length - 1)]),
-    [bounds, stops],
+  const bounds = useMemo(() => stretchBounds(stops, count), [stops, count]);
+  const openLines = useMemo(
+    () => [...bounds].filter(([n]) => opened.has(n)).map(([, range]) => range),
+    [opened, bounds],
   );
-  const openLines = useMemo(() => [...opened].filter((n) => bounds[n]).map((n) => bounds[n]), [opened, bounds]);
 
   const end = stretch === count - 1 ? total : (stretch + 1) * 1000;
   const gate = isOpen ? null : (
@@ -230,7 +224,7 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
             <div className="order-1 col-span-3 lg:order-2 lg:col-span-1">
               <Slider aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
                 value={[index]} max={stops.length - 1} step={1} onValueChange={([i]) => jumpTo(i)}>
-                <KmDashes kilometres={kilometres} opened={opened} />
+                <KmDashes count={count} bounds={bounds} lastIndex={stops.length - 1} opened={opened} />
               </Slider>
             </div>
             <div className="order-2 flex gap-2 lg:order-1">

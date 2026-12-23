@@ -130,3 +130,14 @@ export function pickStops(stops: Stop[], metres: number): number[] {
  */
 export const stretchCount = (distanceM: number) => Math.max(1, Math.floor(distanceM / 1000));
 export const stretchAt = (metres: number, count: number) => Math.min(count - 1, Math.floor(metres / 1000));
+
+/** Stop ranges for sampled kilometres. Each line ends at the next stop, even at a boundary. */
+export function stretchBounds(stops: Stop[], count: number): Map<number, [from: number, to: number]> {
+  const bounds = new Map<number, [number, number]>();
+  stops.forEach((stop, index) => {
+    const kilometre = stretchAt(stop[3], count);
+    const previous = bounds.get(kilometre);
+    bounds.set(kilometre, [previous?.[0] ?? index, Math.min(index + 1, stops.length - 1)]);
+  });
+  return bounds;
+}

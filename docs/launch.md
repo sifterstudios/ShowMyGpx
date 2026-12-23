@@ -4,7 +4,7 @@ Complete these steps before opening the service to paying customers. Each needs 
 
 ## 1. Decide
 
-- [ ] Prices in `supabase/functions/_shared/packs.ts`: 50 credits for $5, 110 for $10 and 250 for $20. One credit opens 1 km and new accounts get 50. The owner chose these packs on 23 December 2026.
+- [ ] Prices in `supabase/functions/_shared/packs.ts`: 50 credits for $5, 110 for $10 and 250 for $20. One credit opens 1 km and new accounts get 50. On 23 December 2026 the owner chose $0.10 per credit, the $5, $10 and $20 amounts and a discount for larger ones. The sizes of the discounts are proposals.
 - [ ] Read the terms and privacy pages (`src/pages/LegalPages.tsx`). They are drafts and haven't been checked by a lawyer.
 - [ ] VAT. Selling digital services to consumers can require registration at home and in the EU. Ask an accountant. Prices are sent to Stripe as tax-inclusive; set `STRIPE_TAX=true` once Stripe Tax is set up.
 

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Upload } from 'lucide-react';
 import { GpxError, MAX_FILE_BYTES, parseGpx } from '../lib/gpx';
 import { messageOf, saveRoute } from '../lib/supabase';
 import { ErrorNote } from './Status';
@@ -31,20 +30,24 @@ export function Uploader() {
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       <div
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void open(e.dataTransfer.files[0]); }}
-        className={`flex flex-col items-center gap-4 rounded-lg border-2 border-dashed px-4 py-10 text-center ${over ? 'border-primary bg-primary/5' : ''}`}
+        className={`on-tar overflow-hidden rounded text-white transition-colors ${over ? 'bg-tar-light' : 'bg-tar'}`}
       >
-        <Upload className="h-8 w-8 text-muted-foreground" aria-hidden />
-        <Button disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Reading your route…' : 'Choose a GPX file'}</Button>
-        <p className="hidden text-sm text-muted-foreground sm:block">or drop it here</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-7 pt-8 sm:px-8">
+          <Button size="lg" className="w-full sm:w-auto" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Reading your route…' : 'Choose a GPX file'}</Button>
+          <p className="hidden text-xl font-bold sm:block">{over ? 'Let go to add it' : 'or drop it here'}</p>
+        </div>
+        <div className="flex gap-3 pb-7 pl-5 sm:pl-8" aria-hidden>
+          {Array.from({ length: 24 }, (_, i) => <span key={i} className={`h-2.5 w-14 shrink-0 rounded-sm ${over || busy ? 'bg-line' : 'ring-2 ring-inset ring-white/50'}`} />)}
+        </div>
         <input ref={input} type="file" accept=".gpx,application/gpx+xml" className="hidden" aria-label="GPX file"
           onChange={(e) => void open(e.target.files?.[0])} />
       </div>
-      {error && <ErrorNote>{error}</ErrorNote>}
+      {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}
     </div>
   );
 }

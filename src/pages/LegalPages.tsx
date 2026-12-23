@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { MAPILLARY_TOKEN, OPERATOR, SITE_NAME, SUPPORT_EMAIL } from '../lib/config';
 
 const UPDATED = '23 December 2026';
-const contact = <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">{SUPPORT_EMAIL}</a>;
+const contact = <a href={`mailto:${SUPPORT_EMAIL}`} className="link">{SUPPORT_EMAIL}</a>;
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article className="mx-auto max-w-2xl space-y-8">
+    <article className="mx-auto w-full max-w-[44rem] space-y-10 px-4 py-10 sm:px-8 sm:py-14">
       <header>
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="text-sm text-muted-foreground">Last updated {UPDATED}</p>
+        <h1 className="text-display">{title}</h1>
+        <p className="mt-2 text-ink-soft">Last updated {UPDATED}</p>
       </header>
       {children}
     </article>
@@ -18,9 +18,9 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">{title}</h2>
-      <div className="space-y-2 text-muted-foreground">{children}</div>
+    <section>
+      <h2 className="text-heading">{title}</h2>
+      <div className="mt-2 space-y-3">{children}</div>
     </section>
   );
 }
@@ -43,14 +43,14 @@ export function TermsPage() {
       <Part title="Google Maps">
         <p>
           {SITE_NAME} includes Google Maps features and content. Using them is subject to the current{' '}
-          <a className="underline" href="https://maps.google.com/help/terms_maps/">Google Maps/Google Earth Additional Terms of Service</a> and the{' '}
-          <a className="underline" href="https://policies.google.com/privacy">Google Privacy Policy</a>. You may not copy, download or scrape Street View imagery from this site.
+          <a className="link" href="https://maps.google.com/help/terms_maps/">Google Maps/Google Earth Additional Terms of Service</a> and the{' '}
+          <a className="link" href="https://policies.google.com/privacy">Google Privacy Policy</a>. You may not copy, download or scrape Street View imagery from this site.
         </p>
       </Part>
       {MAPILLARY_TOKEN && <Part title="Mapillary">
         <p>
-          Some photos are shared by the public through <a className="underline" href="https://www.mapillary.com">Mapillary</a> under the{' '}
-          <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 licence</a>. Each photo names its contributor. Your credits pay for opening stretches. These photos are free to view on Mapillary.
+          Some photos are shared by the public through <a className="link" href="https://www.mapillary.com">Mapillary</a> under the{' '}
+          <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 licence</a>. Each photo names its contributor. Your credits pay for opening stretches. These photos are free to view on Mapillary.
         </p>
       </Part>}
       <Part title="Using it safely">
@@ -76,8 +76,8 @@ export function PrivacyPage() {
       </Part>
       <Part title="Who else receives data">
         <p>Supabase stores our database and handles sign-in. Our email provider delivers account messages. Vercel hosts the site. Stripe handles payments.</p>
-        <p>When you visit a stop, Google receives your IP address and the stop's coordinates to check for imagery, even before you spend a credit. See the <a className="underline" href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
-        {MAPILLARY_TOKEN && <p>If Google has no image, Mapillary (run by Meta) receives your IP address and the area around the stop to check for a photo. See the <a className="underline" href="https://www.mapillary.com/privacy">Mapillary Privacy Policy</a>.</p>}
+        <p>When you visit a stop, Google receives your IP address and the stop's coordinates to check for imagery, even before you spend a credit. See the <a className="link" href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+        {MAPILLARY_TOKEN && <p>If Google has no image, Mapillary (run by Meta) receives your IP address and the area around the stop to check for a photo. See the <a className="link" href="https://www.mapillary.com/privacy">Mapillary Privacy Policy</a>.</p>}
         <p>The map provider, OpenStreetMap unless the map says otherwise, receives your IP address and the area shown.</p>
         <p>Some of these companies process data outside the EEA, under the safeguards in their agreements.</p>
       </Part>
@@ -88,7 +88,7 @@ export function PrivacyPage() {
         <p>Routes stay until you delete them. Deleting your account removes your login, routes and credits from the active database. Purchase records are kept without a link to your account here for as long as bookkeeping law requires. Deleted data may remain in backups until those backups expire. Stripe keeps its own payment records.</p>
       </Part>
       <Part title="Your rights">
-        <p>You can ask for a copy of your data, or to have it corrected, deleted or restricted. Write to {contact}. You can also complain to your data protection authority, in Norway <a className="underline" href="https://www.datatilsynet.no">Datatilsynet</a>.</p>
+        <p>You can ask for a copy of your data, or to have it corrected, deleted or restricted. Write to {contact}. You can also complain to your data protection authority, in Norway <a className="link" href="https://www.datatilsynet.no">Datatilsynet</a>.</p>
       </Part>
     </Page>
   );

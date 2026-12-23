@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { isAuthApiError } from '@supabase/supabase-js';
+import { FREE_CREDITS } from '../../supabase/functions/_shared/packs';
+import { Notice } from '../components/Page';
+import { RoadScene } from '../components/Painted';
 import { ErrorNote } from '../components/Status';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -13,6 +16,12 @@ const COPY = {
   'sign-in': { title: 'Sign in', button: 'Sign in' },
   'sign-up': { title: 'Create your account', button: 'Create account' },
   forgot: { title: 'Reset your password', button: 'Send reset link' },
+};
+
+const SCENES = {
+  'sign-in': { frame: 7, lines: ['Welcome back'] },
+  'sign-up': { frame: 0, lines: [`${FREE_CREDITS} km`, 'are on me'] },
+  forgot: { frame: 13, lines: ['Keep going'] },
 };
 
 export function AuthPage({ mode }: { mode: keyof typeof COPY }) {
@@ -44,7 +53,7 @@ export function AuthPage({ mode }: { mode: keyof typeof COPY }) {
       setError(authMessage(error));
       setUnconfirmed(isAuthApiError(error) && error.code === 'email_not_confirmed');
     } else if (mode === 'sign-up') {
-      setSent(`We sent a link to ${email}. Open it to confirm your address and start with your free route. If you already have an account, sign in instead.`);
+      setSent(`I sent a link to ${email}. Open it to confirm your address and start with your free credits. If you already have an account, sign in instead.`);
     } else if (mode === 'forgot') {
       setSent(`If ${email} has an account, a reset link is on its way.`);
     }
@@ -55,27 +64,30 @@ export function AuthPage({ mode }: { mode: keyof typeof COPY }) {
     if (error) return setError(authMessage(error));
     setError(null);
     setUnconfirmed(false);
-    setSent(`We sent a new link to ${email}.`);
+    setSent(`I sent a new link to ${email}.`);
   };
 
   const { title, button } = COPY[mode];
   const query = params.size > 0 ? `?${params}` : '';
 
+  const side = 'hidden lg:flex';
+
   if (sent) {
     return (
-      <div className="mx-auto max-w-sm space-y-4 py-8" role="status">
-        <h1 className="text-2xl font-semibold">Check your email</h1>
-        <p className="break-words text-muted-foreground">{sent}</p>
-        <p className="text-sm text-muted-foreground">Nothing after a few minutes? Look in your spam folder.</p>
-        <Link to={`/sign-in${query}`} onClick={() => setSent(null)} className="text-primary underline underline-offset-4">Go to sign in</Link>
+      <div className="flex flex-1 flex-col" role="status">
+        <Notice title="Check your email" scene={<RoadScene frame={2} lines={['Almost there']} className={side} />}>
+          <p className="break-words">{sent}</p>
+          <p>Nothing after a few minutes? Look in your spam folder.</p>
+          <p><Link to={`/sign-in${query}`} onClick={() => setSent(null)} className="link">Go to sign in</Link></p>
+        </Notice>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-6 py-8">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <form onSubmit={submit} className="space-y-4">
+    <Notice title={title} scene={<RoadScene frame={SCENES[mode].frame} lines={SCENES[mode].lines} className={side} />}>
+      {mode === 'sign-up' && <p>You start with {FREE_CREDITS} free kilometres. No card needed.</p>}
+      <form onSubmit={submit} className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -87,24 +99,24 @@ export function AuthPage({ mode }: { mode: keyof typeof COPY }) {
               autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
               aria-describedby={mode === 'sign-up' ? 'password-hint' : undefined}
               value={password} onChange={(e) => setPassword(e.target.value)} />
-            {mode === 'sign-up' && <p id="password-hint" className="text-sm text-muted-foreground">At least 8 characters.</p>}
+            {mode === 'sign-up' && <p id="password-hint" className="text-base text-ink-soft">At least 8 characters.</p>}
           </div>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
-        {unconfirmed && <Button type="button" variant="outline" className="w-full" onClick={resend}>Send a new link</Button>}
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? 'One moment…' : button}</Button>
+        {unconfirmed && <Button type="button" variant="tar" className="w-full" onClick={resend}>Send a new link</Button>}
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'One moment…' : button}</Button>
         {mode === 'sign-up' && (
-          <p className="text-sm text-muted-foreground">
-            By creating an account you accept the <Link to="/terms" className="underline">terms</Link>. See how we handle data in the <Link to="/privacy" className="underline">privacy policy</Link>.
+          <p className="text-base">
+            By creating an account you accept the <Link to="/terms" className="link">terms</Link>. See how your data is handled in the <Link to="/privacy" className="link">privacy policy</Link>.
           </p>
         )}
       </form>
-      <div className="flex flex-col gap-2 text-sm">
-        {mode === 'sign-in' && <Link to="/forgot-password" className="text-primary hover:underline">Forgot your password?</Link>}
+      <div className="flex flex-col items-start">
+        {mode === 'sign-in' && <Link to="/forgot-password" className="link flex min-h-11 items-center">Forgot your password?</Link>}
         {mode === 'sign-in'
-          ? <Link to={`/sign-up${query}`} className="text-primary hover:underline">New here? Create an account</Link>
-          : <Link to={`/sign-in${query}`} className="text-primary hover:underline">Have an account? Sign in</Link>}
+          ? <Link to={`/sign-up${query}`} className="link flex min-h-11 items-center">New here? Create an account</Link>
+          : <Link to={`/sign-in${query}`} className="link flex min-h-11 items-center">Have an account? Sign in</Link>}
       </div>
-    </div>
+    </Notice>
   );
 }

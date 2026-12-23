@@ -2,10 +2,10 @@ import { isAuthApiError } from '@supabase/supabase-js';
 
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'That email and password don\'t match an account.',
-  email_not_confirmed: 'Confirm your email address first. The link is in the email we sent you.',
+  email_not_confirmed: 'Confirm your email address first. The link is in the email I sent you.',
   weak_password: 'Choose a longer password, at least 8 characters.',
   same_password: 'Choose a password you haven\'t used here before.',
-  over_email_send_rate_limit: 'We just sent you an email. Wait a minute before asking for another.',
+  over_email_send_rate_limit: 'An email is already on its way. Wait a minute before asking for another.',
   over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
 };
 

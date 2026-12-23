@@ -2,38 +2,36 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SITE_NAME, SUPPORT_EMAIL } from '../lib/config';
 import { useSession } from '../lib/session';
-import { Button } from './ui/button';
+import { Logo } from './Logo';
 
 export function Layout({ children }: { children: ReactNode }) {
   const session = useSession();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const nav = 'flex h-11 items-center rounded px-2.5 pt-0.5 hover:bg-chalk aria-[current=page]:underline aria-[current=page]:decoration-line aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8 sm:px-4';
+  const here = (path: string) => (pathname === path ? 'page' : undefined);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-background focus:p-3">
+    <div className="flex min-h-svh flex-col">
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-line focus:px-4 focus:py-3 focus:font-extrabold">
         Skip to content
       </a>
-      <header className="border-b">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4">
-          <Link to="/" className="flex items-center gap-2 whitespace-nowrap font-semibold">
-            <img src="/icon.svg" alt="" className="h-7 w-7" />
-            {SITE_NAME}
-          </Link>
-          <nav className="flex items-center gap-1" aria-label="Main">
-            <Button asChild variant="ghost" size="sm"><Link to="/pricing">Pricing</Link></Button>
-            {session && <Button asChild variant="ghost" size="sm"><Link to="/account">Account</Link></Button>}
-            {session === null && <Button asChild variant="outline" size="sm"><Link to="/sign-in">Sign in</Link></Button>}
-          </nav>
-        </div>
+      <header className="flex h-16 items-center justify-between gap-2 px-4 sm:px-8">
+        <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap text-xl font-black tracking-tight">
+          <Logo className="h-8 w-8 shrink-0" />
+          <span className="pt-0.5">{SITE_NAME}</span>
+        </Link>
+        <nav className="-mr-2.5 flex items-center text-base font-bold sm:-mr-4 sm:text-lg" aria-label="Main">
+          <Link to="/pricing" className={nav} aria-current={here('/pricing')}>Pricing</Link>
+          {session && <Link to="/account" className={nav} aria-current={here('/account')}>Account</Link>}
+          {session === null && <Link to="/sign-in" className={nav} aria-current={here('/sign-in')}>Sign in</Link>}
+        </nav>
       </header>
-      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-      <footer className="border-t">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-3 px-4 py-6 text-sm text-muted-foreground">
-          <Link to="/terms" className="hover:text-foreground">Terms</Link>
-          <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="break-all hover:text-foreground">Contact {SUPPORT_EMAIL}</a>
-        </div>
+      <main id="content" tabIndex={-1} className="flex w-full flex-1 flex-col">{children}</main>
+      <footer className="on-tar flex flex-wrap items-center gap-x-8 gap-y-1 border-t-2 border-tar-light bg-tar px-4 py-6 text-base text-white sm:px-8">
+        <Link to="/terms" className="flex h-11 items-center underline-offset-4 hover:underline">Terms</Link>
+        <Link to="/privacy" className="flex h-11 items-center underline-offset-4 hover:underline">Privacy</Link>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-11 items-center break-words underline-offset-4 hover:underline">{SUPPORT_EMAIL}</a>
       </footer>
     </div>
   );

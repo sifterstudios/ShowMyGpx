@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { KmDashes } from '../components/KmDashes';
+import { Page } from '../components/Page';
 import { RouteMap } from '../components/RouteMap';
 import { ErrorNote, Loading } from '../components/Status';
 import { StopImage } from '../components/StopImage';
@@ -41,7 +43,7 @@ function RouteVisit({ id }: { id: string }) {
     return () => { stale = true; };
   }, [id]);
 
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (error) return <Page width="text"><ErrorNote>{error}</ErrorNote></Page>;
   if (!loaded) return <Loading label="Loading your route" />;
   if (!loaded.route) return <NotFoundPage />;
   return <Viewer route={loaded.route} startCredits={loaded.credits} />;
@@ -174,79 +176,88 @@ function Viewer({ route, startCredits }: { route: SavedRoute; startCredits: numb
     return () => window.removeEventListener('keydown', onKey);
   }, [step]);
 
-  const openLines = useMemo(() => {
-    const first = new Map<number, number>();
-    const last = new Map<number, number>();
-    stops.forEach((s, i) => {
-      const n = stretchAt(s[3], count);
-      if (!first.has(n)) first.set(n, i);
-      // Runs on to the next stretch's first stop, so the line has no gaps.
-      last.set(n, Math.min(i + 1, stops.length - 1));
-    });
-    return [...opened].filter((n) => first.has(n)).map((n): [number, number] => [first.get(n)!, last.get(n)!]);
-  }, [stops, count, opened]);
+  /** First stop of each kilometre and of the one after it, so lines and dashes have no gaps. */
+  const bounds = useMemo(() => {
+    const last = stops.length - 1;
+    const first = Array.from({ length: count }, (_, n) => stops.findIndex((s) => stretchAt(s[3], count) >= n));
+    return first.map((from, n): [number, number] => [from, n + 1 < count ? first[n + 1] : last]);
+  }, [stops, count]);
+  const kilometres = useMemo(
+    () => bounds.map(([from, to]): [number, number] => [from / (stops.length - 1), to / (stops.length - 1)]),
+    [bounds, stops],
+  );
+  const openLines = useMemo(() => [...opened].filter((n) => bounds[n]).map((n) => bounds[n]), [opened, bounds]);
 
   const end = stretch === count - 1 ? total : (stretch + 1) * 1000;
   const gate = isOpen ? null : (
-    <section aria-label="Open this kilometre" className="max-w-sm space-y-3">
-      <div>
-        <h2 className="font-semibold">Look around from {formatDistance(stretch * 1000)} to {formatDistance(end)}</h2>
-        <p className="text-sm text-muted-foreground">
-          {credits > 0 ? `You have ${countCredits(credits)}. This part then stays open for you.` : 'You have no credits left. What you opened stays open.'}
-        </p>
-      </div>
-      {error && <ErrorNote>{error}</ErrorNote>}
+    <section aria-label="Open this kilometre" className="max-w-md">
+      <h2 className="text-title">Look around from {formatDistance(stretch * 1000)} to {formatDistance(end)}</h2>
+      <p className="mb-5 mt-2">
+        {credits > 0 ? `There are pictures here. You have ${countCredits(credits)}, and this part stays open once you open it.` : 'You have no credits left. What you opened stays open.'}
+      </p>
+      {error && <div className="mb-5"><ErrorNote>{error}</ErrorNote></div>}
       {credits > 0 ? (
         <>
-          <Button disabled={opening} onClick={() => void open(stretch, position)}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
-          <label className="flex items-start justify-center gap-2 text-left text-sm">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
-              checked={keepOpening} onChange={(e) => setConsent(e.target.checked)} />
+          <Button size="lg" disabled={opening} onClick={() => void open(stretch, position)}>{opening ? 'Opening…' : 'Open for 1 credit'}</Button>
+          <label className="mx-auto mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-left text-base">
+            <input type="checkbox" className="h-6 w-6 shrink-0" checked={keepOpening} onChange={(e) => setConsent(e.target.checked)} />
             Use 1 credit for each new km as I step or play
           </label>
         </>
-      ) : <Button asChild><Link to="/pricing">Top up credits</Link></Button>}
+      ) : <Button asChild size="lg"><Link to="/pricing">Top up credits</Link></Button>}
     </section>
   );
 
   return (
-    <div className="space-y-5">
-      <div>
-        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">All routes</Link>
-        <h1 className="mt-1 break-words text-2xl font-semibold">{route.name}</h1>
-        <p className="text-muted-foreground">{opened.size} of {count} km opened. {countCredits(credits)} left.</p>
+    <div className="flex flex-col lg:h-[calc(100svh-4rem)] lg:min-h-[36rem]">
+      <div className="flex items-center gap-x-3 px-4 pb-3 sm:px-8">
+        <Link to="/" className="-ml-2 flex h-11 shrink-0 items-center gap-1 rounded pl-1 pr-2 font-bold hover:bg-chalk">
+          <ChevronLeft className="h-5 w-5" strokeWidth={3} aria-hidden /><span className="sr-only pt-0.5 sm:not-sr-only">All routes</span>
+        </Link>
+        <div className="min-w-0 flex-1 items-baseline gap-x-5 lg:flex">
+          <h1 className="line-clamp-2 break-words text-xl font-black leading-tight tracking-tight sm:text-2xl">{route.name}</h1>
+          <p className="shrink-0 text-base text-ink-soft">{opened.size} of {count} km opened. {countCredits(credits)} left.</p>
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <div className="h-[45vh] min-h-72 overflow-hidden rounded-lg border lg:h-[55vh]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27%)] lg:grid-rows-[minmax(0,1fr)_auto]">
+        <div className="h-[46svh] min-h-80 lg:h-auto lg:min-h-0">
           <StopImage imagery={imagery} heading={stop[2]} gate={gate} shown={shown} onShown={setShown} onRetry={retryImage} />
         </div>
-        <div className="space-y-4 lg:col-span-2">
-          <Slider aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
-            value={[index]} max={stops.length - 1} step={1} onValueChange={([i]) => jumpTo(i)} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" size="icon" aria-label="Previous stop" disabled={index === 0} onClick={() => step(-1)}><ChevronLeft /></Button>
-            <Button size="icon" aria-label={playing ? 'Pause' : 'Play'} disabled={index === stops.length - 1} onClick={() => setPlayback(!playingNow.current)}>
-              {playing ? <Pause /> : <Play />}
-            </Button>
-            <Button variant="outline" size="icon" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight /></Button>
-            <p className="tabular-nums">{formatDistance(stop[3])} <span className="text-muted-foreground">of {formatDistance(total)}</span></p>
-            <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-              Step
+        <div className="on-tar bg-tar px-4 pb-4 pt-2 text-white sm:px-8 lg:col-span-2 lg:row-start-2 lg:pt-3">
+          <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-8">
+            <div className="order-1 col-span-3 lg:order-2 lg:col-span-1">
+              <Slider aria-label="Position on the route" aria-valuetext={`${formatDistance(stop[3])} of ${formatDistance(total)}`}
+                value={[index]} max={stops.length - 1} step={1} onValueChange={([i]) => jumpTo(i)}>
+                <KmDashes kilometres={kilometres} opened={opened} />
+              </Slider>
+            </div>
+            <div className="order-2 flex gap-2 lg:order-1">
+              <Button variant="onTar" size="icon" className="w-11 sm:w-12" aria-label="Previous stop" disabled={index === 0} onClick={() => step(-1)}><ChevronLeft strokeWidth={3} /></Button>
+              <Button size="icon" className="w-14 sm:w-16" aria-label={playing ? 'Pause' : 'Play'} disabled={index === stops.length - 1} onClick={() => setPlayback(!playingNow.current)}>
+                {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+              </Button>
+              <Button variant="onTar" size="icon" className="w-11 sm:w-12" aria-label="Next stop" disabled={index === stops.length - 1} onClick={() => step(1)}><ChevronRight strokeWidth={3} /></Button>
+            </div>
+            <p className="order-3 whitespace-nowrap text-right font-extrabold leading-tight tabular-nums lg:min-w-24">
+              {formatDistance(stop[3])} <span className="block text-base font-medium">of {formatDistance(total)}</span>
+            </p>
+            <label className="order-4 flex items-center gap-2 text-base">
+              <span className="sr-only sm:not-sr-only">Step</span>
               <select value={spacing} onChange={(e) => setSpacing(Number(e.target.value))}
-                className="h-10 rounded-md border bg-background px-2 text-base text-foreground sm:text-sm">
+                className="h-12 cursor-pointer rounded bg-tar-light px-1 text-base sm:px-2 font-bold text-white">
                 {spacings.map((s) => <option key={s} value={s}>{s} m</option>)}
               </select>
             </label>
           </div>
           {keepOpening && (
-            <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 text-base">
               Using 1 credit for each new km as you step or play.
-              <button type="button" className="min-h-10 text-primary underline underline-offset-4" onClick={() => setConsent(false)}>Ask me each time</button>
+              <button type="button" className="min-h-11 font-bold text-line underline underline-offset-4" onClick={() => setConsent(false)}>Ask me each time</button>
             </p>
           )}
         </div>
-        <div className="h-56 overflow-hidden rounded-lg border lg:col-start-2 lg:row-start-1 lg:h-[55vh] lg:min-h-72">
+        <div className="h-72 lg:col-start-2 lg:row-start-1 lg:h-auto">
           <RouteMap stops={stops} currentIndex={index} opened={openLines} onPick={jumpTo} />
         </div>
       </div>

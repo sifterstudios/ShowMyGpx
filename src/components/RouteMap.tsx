@@ -37,15 +37,29 @@ export function RouteMap({ stops, currentIndex, opened, onPick }: Props) {
   return (
     <MapContainer bounds={line} boundsOptions={{ padding: [24, 24] }} className="isolate h-full w-full" keyboard={false}>
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-      <Polyline positions={line} pathOptions={{ color: '#64748b', weight: 4 }} />
-      <Polyline positions={opened.map(([from, to]) => line.slice(from, to + 1))} pathOptions={{ color: '#2563eb', weight: 5 }} />
+      {/* Same marks as the dashes: tarmac is the route, a yellow line down the middle is open. */}
+      <Polyline positions={line} pathOptions={{ color: '#fff', weight: 11 }} />
+      <Polyline positions={line} pathOptions={{ color: '#33363a', weight: 7 }} />
+      <Polyline positions={opened.map(([from, to]) => line.slice(from, to + 1))} pathOptions={{ color: '#ffc81e', weight: 4, lineCap: 'butt' }} />
       {/* Wide invisible line, so a finger can hit the route. */}
       <Polyline positions={line} pathOptions={{ opacity: 0, weight: 30 }} eventHandlers={{ click: pick }} />
-      <CircleMarker center={current} radius={9} interactive={false}
-        pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }} />
+      <CircleMarker center={current} radius={10} interactive={false}
+        pathOptions={{ color: '#33363a', weight: 5, fillColor: '#fff', fillOpacity: 1 }} />
       <KeepInView stop={current} />
+      <FollowSize />
     </MapContainer>
   );
+}
+
+/** The map's box changes with the window and with the controls below it. */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
 }
 
 function KeepInView({ stop: [lat, lon] }: { stop: LatLngTuple }) {

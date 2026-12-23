@@ -16,7 +16,14 @@ export default defineConfig(({ command, mode }) => {
     throw new Error(`Missing environment variables: ${missing.join(', ')}`)
   }
   return {
-    plugins: [react()],
+    plugins: [react(), {
+      // Sites that show link previews need the picture's full address.
+      name: 'absolute-social-image',
+      transformIndexHtml: (html) => {
+        const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+        return host ? html.replace('content="/social.jpg"', `content="https://${host}/social.jpg"`) : html
+      },
+    }],
     resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
     server: { port: 3000 },
   }

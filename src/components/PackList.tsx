@@ -26,24 +26,24 @@ export function PackList() {
   };
 
   return (
-    <div className="space-y-4">
-      {error && <ErrorNote>{error}</ErrorNote>}
-      <ul className="divide-y rounded-lg border">
+    <div>
+      {error && <div className="mb-5"><ErrorNote>{error}</ErrorNote></div>}
+      <ul className="border-b-2 border-ink">
         {PACKS.map((pack) => (
-          <li key={pack.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 p-5 sm:grid-cols-[1fr_auto_8rem]">
+          <li key={pack.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 border-t-2 border-ink py-4 sm:gap-x-8">
             <div>
-              <h3 className="font-semibold">{pack.credits} credits</h3>
-              <p className="text-sm text-muted-foreground">{formatPerCredit(pack.amount, pack.credits)} per kilometre</p>
+              <h3 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{pack.credits} km</h3>
+              <p className="text-base text-ink-soft">{pack.credits} credits, {formatPerCredit(pack.amount, pack.credits)} each</p>
             </div>
-            <div className="text-right text-xl font-semibold tabular-nums">{formatMoney(pack.amount)}</div>
-            <Button className="col-span-2 sm:col-span-1" disabled={busy !== null} onClick={() => buy(pack.id)} aria-label={`Buy ${pack.credits} credits`}>
+            <div className="text-right text-xl font-extrabold tabular-nums sm:text-2xl">{formatMoney(pack.amount)}</div>
+            <Button className="min-w-24" disabled={busy !== null} onClick={() => buy(pack.id)} aria-label={`Buy ${pack.credits} credits`}>
               {busy === pack.id ? 'Opening…' : 'Buy'}
             </Button>
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">
-        One-time payment through Stripe. Credits don't expire, and unused top-ups can be refunded within 14 days.
+      <p className="mt-5 max-w-prose">
+        You pay once, through Stripe. Nothing renews and credits don't expire. Changed your mind? Unused top-ups are refunded within 14 days.
       </p>
     </div>
   );

@@ -7,6 +7,7 @@ Complete these steps before opening the service to paying customers. Each needs 
 - [x] Prices in `supabase/functions/_shared/packs.ts`: 50 credits for $5, 110 for $10 and 250 for $20. One credit opens 1 km and new accounts get 50. On 23 December 2026 the owner chose $0.10 per credit, the $5, $10 and $20 amounts and a discount for larger ones. The owner approved these amounts.
 - [ ] Read the terms and privacy pages (`src/pages/LegalPages.tsx`). They are drafts and haven't been checked by a lawyer.
 - [ ] Seller details. The site names Tormod Liseth and tormod@sifterstudios.no (`src/lib/config.ts`). Ask the lawyer whether a postal address and organisation number must be shown too, and check that the address receives mail.
+- [ ] Read the front page as the person it speaks for. "Who runs this" in `src/pages/LandingPage.tsx` is a neutral stand-in until the owner writes their own words.
 - [ ] VAT. Selling digital services to consumers can require registration at home and in the EU. Ask an accountant. Prices are sent to Stripe as tax-inclusive; set `STRIPE_TAX=true` once Stripe Tax is set up.
 
 ## 2. Google Cloud
@@ -38,7 +39,7 @@ Complete these steps before opening the service to paying customers. Each needs 
 
 ## 6. Hosting
 
-- [ ] Create the Vercel project, set the variables in `.env.example`, and connect the domain. Production builds stop if a required variable is missing.
+- [ ] Create the Vercel project, set the variables in `.env.example`, and connect the domain. Production builds stop if a required variable is missing. Then paste the address into a link preview tool: the picture's full address comes from Vercel's `VERCEL_PROJECT_PRODUCTION_URL`.
 - [ ] Set up an uptime check on the site and an alert for failed Stripe webhooks.
 
 ## Running it
